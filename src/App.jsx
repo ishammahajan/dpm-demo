@@ -29,7 +29,12 @@ const SCREEN_ORDER = {
   "meal-plan": 0,
   "pantry-check": 1,
   "price-compare": 2,
-  "cart-confirm-placeholder": 3,
+  "order-confirm": 3,
+};
+const INITIAL_ORDER_LIFECYCLE_STATE = {
+  isPlacingOrder: false,
+  isOrderComplete: false,
+  isConfettiVisible: false,
 };
 
 const screenTransitionVariants = {
@@ -167,6 +172,94 @@ function hasValidSwapData(swap) {
   return Boolean(swap.prices && typeof swap.prices === "object");
 }
 
+function normalizePlatformPrices(prices) {
+  if (!prices || typeof prices !== "object") {
+    return {};
+  }
+
+  return platforms.reduce((normalizedPrices, platform) => {
+    const price = prices?.[platform];
+
+    if (Number.isFinite(price) && price >= 0) {
+      normalizedPrices[platform] = price;
+    }
+
+    return normalizedPrices;
+  }, {});
+}
+
+function normalizeConfirmedLineItems(lineItems) {
+  if (!Array.isArray(lineItems)) {
+    return [];
+  }
+
+  return lineItems.reduce((normalizedLineItems, lineItem) => {
+    if (lineItem?.ingredientId === undefined || lineItem?.ingredientId === null) {
+      return normalizedLineItems;
+    }
+
+    const ingredientId = String(lineItem.ingredientId);
+    const normalizedPlatformPrices = normalizePlatformPrices(
+      lineItem?.platformPrices,
+    );
+    const selectedPlatform = isValidPlatformSelection(
+      lineItem?.selectedPlatform,
+      normalizedPlatformPrices,
+    )
+      ? lineItem.selectedPlatform
+      : getCheapestPlatform(normalizedPlatformPrices);
+    const selectedPrice = normalizedPlatformPrices?.[selectedPlatform];
+    const safeSelectedPrice =
+      Number.isFinite(selectedPrice) && selectedPrice >= 0 ? selectedPrice : 0;
+    const swapSavings =
+      Number.isFinite(lineItem?.swapSavings) && lineItem.swapSavings > 0
+        ? lineItem.swapSavings
+        : 0;
+
+    normalizedLineItems.push({
+      ingredientId,
+      ingredientName:
+        typeof lineItem?.ingredientName === "string" &&
+        lineItem.ingredientName.trim().length > 0
+          ? lineItem.ingredientName
+          : "Ingredient",
+      ingredientQty:
+        typeof lineItem?.ingredientQty === "string" &&
+        lineItem.ingredientQty.trim().length > 0
+          ? lineItem.ingredientQty
+          : "Qty not available",
+      originalIngredientName:
+        typeof lineItem?.originalIngredientName === "string" &&
+        lineItem.originalIngredientName.trim().length > 0
+          ? lineItem.originalIngredientName
+          : "Ingredient",
+      originalIngredientQty:
+        typeof lineItem?.originalIngredientQty === "string" &&
+        lineItem.originalIngredientQty.trim().length > 0
+          ? lineItem.originalIngredientQty
+          : "Qty not available",
+      selectedPlatform,
+      selectedPrice: safeSelectedPrice,
+      platformPrices: normalizedPlatformPrices,
+      isSwapApplied: Boolean(lineItem?.isSwapApplied),
+      swapSavings,
+      swap: hasValidSwapData(lineItem?.swap)
+        ? {
+            name: lineItem.swap.name,
+            qty: lineItem.swap.qty,
+            prices: normalizePlatformPrices(lineItem.swap.prices),
+            savings:
+              Number.isFinite(lineItem.swap.savings) && lineItem.swap.savings > 0
+                ? lineItem.swap.savings
+                : 0,
+          }
+        : null,
+    });
+
+    return normalizedLineItems;
+  }, []);
+}
+
 function App() {
   const [mealData, setMealData] = useState(() => fallbackMealData);
   const [currentScreen, setCurrentScreen] = useState("meal-plan");
@@ -179,6 +272,9 @@ function App() {
   const [swapAcceptanceByIngredientId, setSwapAcceptanceByIngredientId] =
     useState({});
   const [confirmedCartSummary, setConfirmedCartSummary] = useState(null);
+  const [orderLifecycleState, setOrderLifecycleState] = useState(() => ({
+    ...INITIAL_ORDER_LIFECYCLE_STATE,
+  }));
   const [isGenerating, setIsGenerating] = useState(false);
   const [activeQuickPick, setActiveQuickPick] = useState("");
   const [toastMessage, setToastMessage] = useState("");
@@ -199,6 +295,7 @@ function App() {
     setSelectedPlatformsByIngredientId({});
     setSwapAcceptanceByIngredientId({});
     setConfirmedCartSummary(null);
+    setOrderLifecycleState({ ...INITIAL_ORDER_LIFECYCLE_STATE });
   }, [mealData.ingredients]);
 
   useEffect(() => {
@@ -299,8 +396,8 @@ function App() {
     navigateToScreen("meal-plan");
   }
 
-  function toCartConfirmPlaceholder() {
-    navigateToScreen("cart-confirm-placeholder");
+  function toOrderConfirm() {
+    navigateToScreen("order-confirm");
   }
 
   function handlePantryToggle(ingredientId, isInPantry) {
@@ -372,27 +469,99 @@ function App() {
   }
 
   function handleConfirmCart(summary) {
+    const normalizedLineItems = normalizeConfirmedLineItems(summary?.lineItems);
+    const derivedCartTotal = normalizedLineItems.reduce(
+      (runningTotal, lineItem) => runningTotal + lineItem.selectedPrice,
+      0,
+    );
+    const derivedSavings = normalizedLineItems.reduce((runningTotal, lineItem) => {
+      if (!lineItem.isSwapApplied || !Number.isFinite(lineItem.swapSavings)) {
+        return runningTotal;
+      }
+
+      return runningTotal + Math.max(lineItem.swapSavings, 0);
+    }, 0);
+
     const safeCartTotal =
       Number.isFinite(summary?.cartTotal) && summary.cartTotal >= 0
         ? summary.cartTotal
-        : 0;
+        : derivedCartTotal;
     const safeSavings =
       Number.isFinite(summary?.totalSavings) && summary.totalSavings > 0
         ? summary.totalSavings
-        : 0;
+        : derivedSavings;
     const safeItemCount =
       Number.isFinite(summary?.itemCount) && summary.itemCount >= 0
         ? summary.itemCount
-        : 0;
+        : normalizedLineItems.length;
+
+    const selectedPlatformSnapshot = normalizedLineItems.reduce(
+      (platformSelections, lineItem) => {
+        platformSelections[lineItem.ingredientId] = lineItem.selectedPlatform;
+        return platformSelections;
+      },
+      {},
+    );
+
+    const resolvedSwapSnapshot = normalizedLineItems.reduce(
+      (swapSelections, lineItem) => {
+        swapSelections[lineItem.ingredientId] = {
+          isSwapApplied: Boolean(lineItem.isSwapApplied),
+          swapSavings: lineItem.swapSavings,
+          resolvedIngredientName: lineItem.ingredientName,
+          resolvedIngredientQty: lineItem.ingredientQty,
+          selectedPlatform: lineItem.selectedPlatform,
+          selectedPrice: lineItem.selectedPrice,
+        };
+        return swapSelections;
+      },
+      {},
+    );
+
+    const platformSelectionStats = normalizedLineItems.reduce(
+      (selectionStats, lineItem) => {
+        const selectedPlatform = lineItem.selectedPlatform;
+
+        if (!selectedPlatform) {
+          return selectionStats;
+        }
+
+        const previousStats = selectionStats[selectedPlatform] ?? {
+          itemCount: 0,
+          totalPrice: 0,
+        };
+
+        selectionStats[selectedPlatform] = {
+          itemCount: previousStats.itemCount + 1,
+          totalPrice: previousStats.totalPrice + lineItem.selectedPrice,
+        };
+
+        return selectionStats;
+      },
+      {},
+    );
 
     setConfirmedCartSummary({
       cartTotal: safeCartTotal,
       totalSavings: safeSavings,
       itemCount: safeItemCount,
+      lineItems: normalizedLineItems,
+      selectedPlatformsByIngredientId: selectedPlatformSnapshot,
+      resolvedSwapByIngredientId: resolvedSwapSnapshot,
+      platformSelectionStats,
+      confirmedAt: Date.now(),
     });
 
-    toCartConfirmPlaceholder();
+    setOrderLifecycleState({ ...INITIAL_ORDER_LIFECYCLE_STATE });
+
+    toOrderConfirm();
   }
+
+  const orderLifecycleLabel = orderLifecycleState.isPlacingOrder
+    ? "Placing order"
+    : orderLifecycleState.isOrderComplete
+      ? "Order completed"
+      : "Awaiting place-order action";
 
   const appTokenStyles = {
     "--mobile-max-width": `${theme.layout.mobileMaxWidth}px`,
@@ -458,7 +627,7 @@ function App() {
                   onConfirmCart={handleConfirmCart}
                   onBack={toPantryCheck}
                 />
-              ) : currentScreen === "cart-confirm-placeholder" ? (
+              ) : currentScreen === "order-confirm" ? (
                 <section className="meal-screen cart-confirm-placeholder-screen">
                   <div className="meal-screen-content">
                     <div className="pantry-header-row">
@@ -473,11 +642,11 @@ function App() {
 
                     <div className="section-title-wrap">
                       <div>
-                        <p className="screen-kicker">Screen 4 (Placeholder)</p>
-                        <h1 className="screen-title">Cart Confirmation</h1>
+                        <p className="screen-kicker">Screen 4</p>
+                        <h1 className="screen-title">Order Confirmation</h1>
                         <p className="screen-note">
-                          This placeholder confirms your cart handoff. Full
-                          order confirmation will be added in the next phase.
+                          Your confirmed cart has been captured with platform
+                          and swap selections for final checkout rendering.
                         </p>
                       </div>
                     </div>
@@ -509,6 +678,9 @@ function App() {
                           selection.
                         </p>
                       ) : null}
+                      <p className="cart-placeholder-items">
+                        Order lifecycle state: {orderLifecycleLabel}
+                      </p>
                     </div>
                   </div>
 

@@ -121,36 +121,41 @@ export function PriceCompareScreen({
     ? Boolean(swapAcceptanceByIngredientId?.[swapCandidateId])
     : false;
 
-  const cartTotal = buyIngredients.reduce((runningTotal, buyItem) => {
-    const isBuyItemSwapAccepted = Boolean(
-      swapAcceptanceByIngredientId?.[buyItem.key],
-    );
-    const resolvedLineItem = getResolvedLineItem(
-      buyItem.ingredient,
-      isBuyItemSwapAccepted,
-    );
-    const prices = resolvedLineItem.prices;
-    const selectedPlatform = selectedPlatformsByIngredientId?.[buyItem.key];
-    const resolvedPlatform = isValidPlatformPrice(selectedPlatform, prices)
+  const resolvedCartLineItems = buyIngredients.map(({ key, ingredient }) => {
+    const isBuyItemSwapAccepted = Boolean(swapAcceptanceByIngredientId?.[key]);
+    const resolvedLineItem = getResolvedLineItem(ingredient, isBuyItemSwapAccepted);
+    const platformPrices =
+      resolvedLineItem.prices && typeof resolvedLineItem.prices === "object"
+        ? resolvedLineItem.prices
+        : {};
+    const selectedPlatform = selectedPlatformsByIngredientId?.[key];
+    const resolvedPlatform = isValidPlatformPrice(selectedPlatform, platformPrices)
       ? selectedPlatform
-      : getCheapestPlatform(prices);
-    const selectedPrice = prices?.[resolvedPlatform];
+      : getCheapestPlatform(platformPrices);
+    const selectedPrice = platformPrices?.[resolvedPlatform];
+    const safeSelectedPrice =
+      Number.isFinite(selectedPrice) && selectedPrice >= 0 ? selectedPrice : 0;
 
-    if (!Number.isFinite(selectedPrice) || selectedPrice < 0) {
-      return runningTotal;
-    }
+    return {
+      key,
+      ingredient,
+      resolvedLineItem,
+      platformPrices,
+      selectedPlatform: resolvedPlatform,
+      selectedPrice: safeSelectedPrice,
+      hadExplicitPlatformSelection: isValidPlatformPrice(
+        selectedPlatform,
+        platformPrices,
+      ),
+    };
+  });
 
-    return runningTotal + selectedPrice;
+  const cartTotal = resolvedCartLineItems.reduce((runningTotal, lineItem) => {
+    return runningTotal + lineItem.selectedPrice;
   }, 0);
 
-  const totalSavings = buyIngredients.reduce((runningSavings, buyItem) => {
-    const isBuyItemSwapAccepted = Boolean(
-      swapAcceptanceByIngredientId?.[buyItem.key],
-    );
-    const resolvedLineItem = getResolvedLineItem(
-      buyItem.ingredient,
-      isBuyItemSwapAccepted,
-    );
+  const totalSavings = resolvedCartLineItems.reduce((runningSavings, lineItem) => {
+    const { resolvedLineItem } = lineItem;
 
     if (
       !resolvedLineItem.isSwapApplied ||
@@ -164,15 +169,9 @@ export function PriceCompareScreen({
 
   const projectedMonthlySpend = userBudget.spentSoFar + cartTotal;
 
-  const selectedPlatformCount = buyIngredients.filter(({ key, ingredient }) => {
-    const isBuyItemSwapAccepted = Boolean(swapAcceptanceByIngredientId?.[key]);
-    const resolvedLineItem = getResolvedLineItem(
-      ingredient,
-      isBuyItemSwapAccepted,
-    );
-    const selectedPlatform = selectedPlatformsByIngredientId?.[key];
-    return isValidPlatformPrice(selectedPlatform, resolvedLineItem.prices);
-  }).length;
+  const selectedPlatformCount = resolvedCartLineItems.filter(
+    (lineItem) => lineItem.hadExplicitPlatformSelection,
+  ).length;
 
   return (
     <section className="meal-screen price-compare-screen">
@@ -236,26 +235,13 @@ export function PriceCompareScreen({
             className="price-compare-list"
             aria-label="Price comparison by ingredient"
           >
-            {buyIngredients.map(({ key, ingredient }) => {
-              const isBuyItemSwapAccepted = Boolean(
-                swapAcceptanceByIngredientId?.[key],
-              );
-              const resolvedLineItem = getResolvedLineItem(
-                ingredient,
-                isBuyItemSwapAccepted,
-              );
+            {resolvedCartLineItems.map((lineItem) => {
+              const { key, resolvedLineItem, platformPrices, selectedPlatform } =
+                lineItem;
               const ingredientName = resolvedLineItem.name || "Ingredient";
               const ingredientQty = resolvedLineItem.qty || "Qty not available";
-              const prices = resolvedLineItem.prices;
-              const cheapestPlatform = getCheapestPlatform(prices);
-              const selectedPlatform = selectedPlatformsByIngredientId?.[key];
-              const resolvedPlatform = isValidPlatformPrice(
-                selectedPlatform,
-                prices,
-              )
-                ? selectedPlatform
-                : cheapestPlatform;
-              const selectedPrice = prices?.[resolvedPlatform];
+              const cheapestPlatform = getCheapestPlatform(platformPrices);
+              const selectedPrice = platformPrices?.[selectedPlatform];
 
               return (
                 <li key={key} className="price-compare-list-item">
@@ -292,7 +278,7 @@ export function PriceCompareScreen({
                       aria-label={`${ingredientName} platforms`}
                     >
                       {platforms.map((platform) => {
-                        const platformPrice = prices?.[platform];
+                        const platformPrice = platformPrices?.[platform];
 
                         return (
                           <PlatformPrice
@@ -300,7 +286,7 @@ export function PriceCompareScreen({
                             platform={platform}
                             price={platformPrice}
                             currency={userBudget.currency}
-                            isSelected={resolvedPlatform === platform}
+                            isSelected={selectedPlatform === platform}
                             isCheapest={cheapestPlatform === platform}
                             onSelect={(nextPlatform) =>
                               onPlatformSelect(key, nextPlatform)
@@ -337,6 +323,55 @@ export function PriceCompareScreen({
               cartTotal,
               totalSavings,
               itemCount: buyIngredients.length,
+              selectedPlatformsByIngredientId: resolvedCartLineItems.reduce(
+                (platformSelections, lineItem) => {
+                  platformSelections[lineItem.key] = lineItem.selectedPlatform;
+                  return platformSelections;
+                },
+                {},
+              ),
+              swapAcceptanceByIngredientId: resolvedCartLineItems.reduce(
+                (swapSelections, lineItem) => {
+                  swapSelections[lineItem.key] = Boolean(
+                    lineItem.resolvedLineItem.isSwapApplied,
+                  );
+                  return swapSelections;
+                },
+                {},
+              ),
+              lineItems: resolvedCartLineItems.map((lineItem) => {
+                const { ingredient, platformPrices, resolvedLineItem } = lineItem;
+                const ingredientSwap = ingredient?.swap;
+
+                return {
+                  ingredientId: lineItem.key,
+                  ingredientName: resolvedLineItem.name || "Ingredient",
+                  ingredientQty: resolvedLineItem.qty || "Qty not available",
+                  originalIngredientName: ingredient?.name || "Ingredient",
+                  originalIngredientQty: ingredient?.qty || "Qty not available",
+                  selectedPlatform: lineItem.selectedPlatform,
+                  selectedPrice: lineItem.selectedPrice,
+                  platformPrices,
+                  isSwapApplied: Boolean(resolvedLineItem.isSwapApplied),
+                  swapSavings:
+                    Number.isFinite(resolvedLineItem.savings) &&
+                    resolvedLineItem.savings > 0
+                      ? resolvedLineItem.savings
+                      : 0,
+                  swap: hasValidSwapData(ingredientSwap)
+                    ? {
+                        name: ingredientSwap.name,
+                        qty: ingredientSwap.qty,
+                        prices: ingredientSwap.prices,
+                        savings:
+                          Number.isFinite(ingredientSwap.savings) &&
+                          ingredientSwap.savings > 0
+                            ? ingredientSwap.savings
+                            : 0,
+                      }
+                    : null,
+                };
+              }),
             })
           }
         />
