@@ -506,6 +506,11 @@ body {
 .pantry-header-row {
   display: flex;
   align-items: center;
+  position: sticky;
+  top: 0;
+  z-index: 3;
+  padding: 2px 0 4px;
+  background: linear-gradient(180deg, rgba(249, 251, 252, 1) 0%, rgba(249, 251, 252, 0.94) 70%, rgba(249, 251, 252, 0) 100%);
 }
 
 .pantry-back-button {
