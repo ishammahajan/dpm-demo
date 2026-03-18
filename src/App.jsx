@@ -21,6 +21,8 @@ const IS_FALLBACK_ONLY_MODE = OPENROUTER_API_KEY.trim().length === 0
 const FALLBACK_MODE_MESSAGE =
   'Fallback demo mode active. Add VITE_OPENROUTER_KEY to regenerate plans.'
 const GENERATION_FAILURE_MESSAGE = "Couldn't generate - using current plan"
+const COMPARE_PRICES_PLACEHOLDER_MESSAGE =
+  'Compare prices is coming in Phase 3.'
 
 function createPantrySelections(ingredients) {
   if (!Array.isArray(ingredients)) {
@@ -105,6 +107,23 @@ function App() {
     setCurrentScreen('meal-plan')
   }
 
+  function handlePantryToggle(ingredientId, isInPantry) {
+    if (ingredientId === undefined || ingredientId === null) {
+      return
+    }
+
+    const key = String(ingredientId)
+
+    setPantrySelections((previousSelections) => ({
+      ...previousSelections,
+      [key]: Boolean(isInPantry),
+    }))
+  }
+
+  function handleComparePrices() {
+    setToastMessage(COMPARE_PRICES_PLACEHOLDER_MESSAGE)
+  }
+
   const appTokenStyles = {
     '--mobile-max-width': `${theme.layout.mobileMaxWidth}px`,
     '--brand-green': theme.colors.primaryGreen,
@@ -133,7 +152,9 @@ function App() {
             <PantryCheckScreen
               mealData={mealData}
               pantrySelections={pantrySelections}
+              onPantryToggle={handlePantryToggle}
               onBack={toMealPlan}
+              onComparePrices={handleComparePrices}
             />
           )}
         </main>

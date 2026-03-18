@@ -490,6 +490,140 @@ body {
   text-decoration: underline;
 }
 
+.pantry-screen {
+  gap: 14px;
+}
+
+.pantry-header-row {
+  display: flex;
+  align-items: center;
+}
+
+.pantry-back-button {
+  border: 1px solid #d1d5db;
+  border-radius: var(--pill-radius);
+  background: #fff;
+  color: #1f2937;
+  font-size: 12px;
+  font-weight: 700;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 7px 10px;
+  cursor: pointer;
+  transition:
+    border-color 160ms ease,
+    background-color 160ms ease,
+    color 160ms ease;
+}
+
+.pantry-back-button:hover {
+  border-color: #9ca3af;
+  background: #f8fafc;
+}
+
+.pantry-back-button:focus-visible {
+  outline: 2px solid #2db544;
+  outline-offset: 2px;
+}
+
+.pantry-empty-state {
+  margin: 0;
+  border-radius: 14px;
+  border: 1px dashed #cbd5e1;
+  background: #fff;
+  padding: 12px;
+  font-size: 13px;
+  color: #475569;
+}
+
+.pantry-ingredient-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 10px;
+}
+
+.pantry-ingredient-list-item {
+  margin: 0;
+}
+
+.pantry-ingredient-card {
+  border-radius: 14px;
+  border: 1px solid #d1deea;
+  background: #fff;
+  padding: 12px;
+  display: grid;
+  gap: 10px;
+}
+
+.pantry-ingredient-card.is-disabled {
+  opacity: 0.6;
+}
+
+.pantry-ingredient-info {
+  display: grid;
+  gap: 2px;
+}
+
+.pantry-ingredient-name {
+  margin: 0;
+  font-size: 14px;
+  font-weight: 700;
+  color: #0f172a;
+}
+
+.pantry-ingredient-qty {
+  margin: 0;
+  font-size: 12px;
+  color: #475569;
+}
+
+.pantry-toggle-control {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+}
+
+.pantry-toggle-option {
+  border-radius: var(--pill-radius);
+  border: 1px solid #d1d5db;
+  background: #f8fafc;
+  color: #374151;
+  font-size: 12px;
+  font-weight: 700;
+  text-align: center;
+  padding: 7px 10px;
+  cursor: pointer;
+  transition:
+    border-color 160ms ease,
+    background-color 160ms ease,
+    color 160ms ease,
+    box-shadow 160ms ease;
+}
+
+.pantry-toggle-option.is-have.is-active {
+  border-color: #4ade80;
+  background: #dcfce7;
+  color: #166534;
+}
+
+.pantry-toggle-option.is-need.is-active {
+  border-color: #f87171;
+  background: #fee2e2;
+  color: #991b1b;
+}
+
+.pantry-toggle-option:focus-visible {
+  outline: 2px solid #2db544;
+  outline-offset: 2px;
+}
+
+.pantry-toggle-option:disabled {
+  cursor: not-allowed;
+}
+
 .sticky-cta-wrap {
   position: sticky;
   bottom: 0;
