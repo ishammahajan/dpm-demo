@@ -1,6 +1,8 @@
 import { ArrowLeft } from 'lucide-react'
 import { PrimaryCTA } from '../components/PrimaryCTA'
 import { PlatformPrice } from '../components/PlatformPrice'
+import { RiaBubble } from '../components/RiaBubble'
+import { SwapCard } from '../components/SwapCard'
 import { platforms, userBudget } from '../data/constants'
 
 function getIngredientMap(ingredients) {
@@ -49,14 +51,43 @@ function isValidPlatformPrice(platform, prices) {
   return Number.isFinite(platformPrice) && platformPrice >= 0
 }
 
+function hasValidSwapData(swap) {
+  return Boolean(
+    swap &&
+      typeof swap === 'object' &&
+      swap.prices &&
+      typeof swap.prices === 'object'
+  )
+}
+
+function getResolvedLineItem(ingredient, isSwapAccepted) {
+  const swap = ingredient?.swap
+  const canApplySwap = isSwapAccepted && hasValidSwapData(swap)
+
+  return {
+    name: canApplySwap ? swap.name : ingredient?.name,
+    qty: canApplySwap ? swap.qty : ingredient?.qty,
+    prices: canApplySwap ? swap.prices : ingredient?.prices,
+    isSwapApplied: canApplySwap,
+    savings: canApplySwap && Number.isFinite(swap?.savings) ? swap.savings : 0,
+  }
+}
+
 export function PriceCompareScreen({
   mealData = {},
   buyIngredientIds = [],
   selectedPlatformsByIngredientId = {},
+  swapAcceptanceByIngredientId = {},
   onPlatformSelect = () => {},
+  onSwapAccept = () => {},
+  onSwapReject = () => {},
   onBack = () => {},
 }) {
   const mealName = mealData?.meal?.name || 'your meal'
+  const swapMessage =
+    typeof mealData?.riaMessages?.swapSuggestion === 'string'
+      ? mealData.riaMessages.swapSuggestion
+      : ''
   const safeBuyIngredientIds = Array.isArray(buyIngredientIds) ? buyIngredientIds : []
   const ingredients = Array.isArray(mealData?.ingredients) ? mealData.ingredients : []
   const ingredientMap = getIngredientMap(ingredients)
@@ -76,8 +107,16 @@ export function PriceCompareScreen({
     })
     .filter(Boolean)
 
+  const swapCandidate = buyIngredients.find(({ ingredient }) => hasValidSwapData(ingredient?.swap))
+  const swapCandidateId = swapCandidate?.key
+  const isSwapAccepted = swapCandidateId
+    ? Boolean(swapAcceptanceByIngredientId?.[swapCandidateId])
+    : false
+
   const cartTotal = buyIngredients.reduce((runningTotal, buyItem) => {
-    const prices = buyItem.ingredient?.prices
+    const isBuyItemSwapAccepted = Boolean(swapAcceptanceByIngredientId?.[buyItem.key])
+    const resolvedLineItem = getResolvedLineItem(buyItem.ingredient, isBuyItemSwapAccepted)
+    const prices = resolvedLineItem.prices
     const selectedPlatform = selectedPlatformsByIngredientId?.[buyItem.key]
     const resolvedPlatform = isValidPlatformPrice(selectedPlatform, prices)
       ? selectedPlatform
@@ -92,8 +131,10 @@ export function PriceCompareScreen({
   }, 0)
 
   const selectedPlatformCount = buyIngredients.filter(({ key, ingredient }) => {
+    const isBuyItemSwapAccepted = Boolean(swapAcceptanceByIngredientId?.[key])
+    const resolvedLineItem = getResolvedLineItem(ingredient, isBuyItemSwapAccepted)
     const selectedPlatform = selectedPlatformsByIngredientId?.[key]
-    return isValidPlatformPrice(selectedPlatform, ingredient?.prices)
+    return isValidPlatformPrice(selectedPlatform, resolvedLineItem.prices)
   }).length
 
   return (
@@ -120,6 +161,21 @@ export function PriceCompareScreen({
           {`${buyIngredients.length} ingredients to buy, ${selectedPlatformCount} selected platforms, Est. ${userBudget.currency}${cartTotal.toLocaleString('en-IN')}.`}
         </p>
 
+        {swapCandidate ? (
+          <div className="swap-suggestion-wrap">
+            {swapMessage ? <RiaBubble message={swapMessage} className="price-swap-ria-bubble" /> : null}
+            <SwapCard
+              ingredientName={swapCandidate.ingredient?.name}
+              ingredientQty={swapCandidate.ingredient?.qty}
+              swap={swapCandidate.ingredient?.swap}
+              currency={userBudget.currency}
+              isAccepted={isSwapAccepted}
+              onAccept={() => onSwapAccept(swapCandidateId)}
+              onReject={() => onSwapReject(swapCandidateId)}
+            />
+          </div>
+        ) : null}
+
         {buyIngredients.length === 0 ? (
           <p className="pantry-empty-state">
             No items to buy right now. Go back to pantry check and mark at least one ingredient as
@@ -128,9 +184,11 @@ export function PriceCompareScreen({
         ) : (
           <ul className="price-compare-list" aria-label="Price comparison by ingredient">
             {buyIngredients.map(({ key, ingredient }) => {
-              const ingredientName = ingredient?.name || 'Ingredient'
-              const ingredientQty = ingredient?.qty || 'Qty not available'
-              const prices = ingredient?.prices
+              const isBuyItemSwapAccepted = Boolean(swapAcceptanceByIngredientId?.[key])
+              const resolvedLineItem = getResolvedLineItem(ingredient, isBuyItemSwapAccepted)
+              const ingredientName = resolvedLineItem.name || 'Ingredient'
+              const ingredientQty = resolvedLineItem.qty || 'Qty not available'
+              const prices = resolvedLineItem.prices
               const cheapestPlatform = getCheapestPlatform(prices)
               const selectedPlatform = selectedPlatformsByIngredientId?.[key]
               const resolvedPlatform = isValidPlatformPrice(selectedPlatform, prices)
@@ -145,6 +203,14 @@ export function PriceCompareScreen({
                       <div>
                         <h2 className="price-ingredient-name">{ingredientName}</h2>
                         <p className="price-ingredient-qty">{ingredientQty}</p>
+                        {resolvedLineItem.isSwapApplied ? (
+                          <div className="price-ingredient-swap-meta">
+                            <span className="price-swap-applied-pill">Swap Applied</span>
+                            <span className="price-swap-saved-pill">
+                              {`Saved ${userBudget.currency}${resolvedLineItem.savings.toLocaleString('en-IN')}`}
+                            </span>
+                          </div>
+                        ) : null}
                       </div>
                       <p className="price-selected-summary">
                         {`Selected ${userBudget.currency}${
@@ -155,7 +221,11 @@ export function PriceCompareScreen({
                       </p>
                     </div>
 
-                    <div className="platform-price-grid" role="group" aria-label={`${ingredientName} platforms`}>
+                    <div
+                      className="platform-price-grid"
+                      role="group"
+                      aria-label={`${ingredientName} platforms`}
+                    >
                       {platforms.map((platform) => {
                         const platformPrice = prices?.[platform]
 

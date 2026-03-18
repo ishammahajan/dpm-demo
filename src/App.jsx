@@ -157,6 +157,14 @@ function isValidPlatformSelection(platform, prices) {
   return Number.isFinite(selectedPrice) && selectedPrice >= 0
 }
 
+function hasValidSwapData(swap) {
+  if (!swap || typeof swap !== 'object') {
+    return false
+  }
+
+  return Boolean(swap.prices && typeof swap.prices === 'object')
+}
+
 function App() {
   const [mealData, setMealData] = useState(() => fallbackMealData)
   const [currentScreen, setCurrentScreen] = useState('meal-plan')
@@ -317,6 +325,39 @@ function App() {
     }))
   }
 
+  function handleSwapDecision(ingredientId, isAccepted) {
+    if (ingredientId === undefined || ingredientId === null) {
+      return
+    }
+
+    const key = String(ingredientId)
+
+    setSwapAcceptanceByIngredientId((previousSelections) => ({
+      ...previousSelections,
+      [key]: Boolean(isAccepted),
+    }))
+
+    if (!isAccepted) {
+      return
+    }
+
+    const ingredient = Array.isArray(mealData.ingredients)
+      ? mealData.ingredients.find((candidate) => String(candidate?.id) === key)
+      : null
+    const swap = ingredient?.swap
+
+    if (!hasValidSwapData(swap)) {
+      return
+    }
+
+    const cheapestSwapPlatform = getCheapestPlatform(swap.prices)
+
+    setSelectedPlatformsByIngredientId((previousSelections) => ({
+      ...previousSelections,
+      [key]: cheapestSwapPlatform,
+    }))
+  }
+
   const appTokenStyles = {
     '--mobile-max-width': `${theme.layout.mobileMaxWidth}px`,
     '--brand-green': theme.colors.primaryGreen,
@@ -366,6 +407,8 @@ function App() {
                   selectedPlatformsByIngredientId={selectedPlatformsByIngredientId}
                   swapAcceptanceByIngredientId={swapAcceptanceByIngredientId}
                   onPlatformSelect={handlePlatformSelection}
+                  onSwapAccept={(ingredientId) => handleSwapDecision(ingredientId, true)}
+                  onSwapReject={(ingredientId) => handleSwapDecision(ingredientId, false)}
                   onBack={toPantryCheck}
                 />
               ) : (

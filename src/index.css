@@ -668,6 +668,133 @@ body {
   gap: 10px;
 }
 
+.swap-suggestion-wrap {
+  display: grid;
+  gap: 10px;
+}
+
+.price-swap-ria-bubble {
+  will-change: transform, opacity;
+}
+
+.swap-card {
+  border-radius: 14px;
+  border: 1px solid #d1deea;
+  background: #fff;
+  padding: 12px;
+  display: grid;
+  gap: 8px;
+}
+
+.swap-card.is-accepted {
+  border-color: #86efac;
+  background: #f0fdf4;
+}
+
+.swap-card-heading-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+}
+
+.swap-card-title {
+  margin: 0;
+  font-size: 12px;
+  font-weight: 700;
+  color: #14532d;
+  text-transform: uppercase;
+  letter-spacing: 0.4px;
+}
+
+.swap-card-copy {
+  margin: 0;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  font-size: 13px;
+}
+
+.swap-card-source {
+  color: #374151;
+  font-weight: 600;
+}
+
+.swap-card-arrow {
+  color: #64748b;
+  font-size: 12px;
+}
+
+.swap-card-target {
+  color: #166534;
+  font-weight: 700;
+}
+
+.swap-card-reason {
+  margin: 0;
+  font-size: 12px;
+  color: #334155;
+}
+
+.swap-card-price-line {
+  margin: 0;
+  font-size: 12px;
+  color: #475569;
+}
+
+.swap-saved-badge {
+  display: inline-flex;
+  align-items: center;
+  border-radius: var(--pill-radius);
+  border: 1px solid #86efac;
+  background: #dcfce7;
+  color: #166534;
+  font-size: 11px;
+  font-weight: 700;
+  padding: 4px 8px;
+}
+
+.swap-card-actions {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+}
+
+.swap-action-button {
+  border-radius: var(--pill-radius);
+  border: 1px solid #d1d5db;
+  background: #f8fafc;
+  color: #334155;
+  font-size: 12px;
+  font-weight: 700;
+  text-align: center;
+  padding: 8px 10px;
+  cursor: pointer;
+  transition:
+    border-color 160ms ease,
+    background-color 160ms ease,
+    color 160ms ease,
+    box-shadow 160ms ease;
+}
+
+.swap-action-button.is-accept.is-active {
+  border-color: #4ade80;
+  background: #dcfce7;
+  color: #166534;
+}
+
+.swap-action-button.is-reject.is-active {
+  border-color: #fca5a5;
+  background: #fee2e2;
+  color: #991b1b;
+}
+
+.swap-action-button:focus-visible {
+  outline: 2px solid #2db544;
+  outline-offset: 2px;
+}
+
 .price-compare-list-item {
   margin: 0;
 }
@@ -699,6 +826,35 @@ body {
   margin: 3px 0 0;
   font-size: 12px;
   color: #475569;
+}
+
+.price-ingredient-swap-meta {
+  margin-top: 7px;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.price-swap-applied-pill,
+.price-swap-saved-pill {
+  display: inline-flex;
+  align-items: center;
+  border-radius: var(--pill-radius);
+  font-size: 10px;
+  font-weight: 700;
+  padding: 3px 8px;
+}
+
+.price-swap-applied-pill {
+  border: 1px solid #bbf7d0;
+  color: #166534;
+  background: #f0fdf4;
+}
+
+.price-swap-saved-pill {
+  border: 1px solid #86efac;
+  color: #166534;
+  background: #dcfce7;
 }
 
 .price-selected-summary {
