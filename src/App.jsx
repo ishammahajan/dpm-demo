@@ -1,123 +1,68 @@
-import { useState } from 'react'
-import reactLogo from './assets/react.svg'
-import viteLogo from './assets/vite.svg'
-import heroImg from './assets/hero.png'
-import './App.css'
+import { AppTopBar } from './components/AppTopBar'
+import { BottomNav } from './components/BottomNav'
+import { MealPlanScreen } from './screens/MealPlanScreen'
+import { theme } from './styles/theme'
+
+const placeholderMealData = {
+  meal: {
+    name: 'Paneer Tikka with Quinoa Salad',
+    mealType: 'Dinner',
+    time: '8:00 PM',
+    calories: 620,
+    protein: 38,
+    carbs: 52,
+    fat: 22,
+    prepTime: '25 mins',
+    tags: ['High Protein', 'Balanced Carbs', 'Vegetarian'],
+  },
+  ingredients: [
+    { id: 1, name: 'Paneer', qty: '200g', inPantry: false },
+    { id: 2, name: 'Quinoa', qty: '100g', inPantry: false },
+    { id: 3, name: 'Bell Pepper', qty: '1 medium', inPantry: false },
+    { id: 4, name: 'Yogurt', qty: '100g', inPantry: true },
+    { id: 5, name: 'Cumin Powder', qty: '1 tsp', inPantry: true },
+    { id: 6, name: 'Olive Oil', qty: '1 tbsp', inPantry: true },
+  ],
+  riaMessages: {
+    pantryCheck: 'Pantry insights are scaffolded for the next phase.',
+    swapSuggestion: 'Swap suggestions are scaffolded for the next phase.',
+    orderConfirmation: 'Order confirmations are scaffolded for the next phase.',
+  },
+}
+
+const quickPickerOptions = [
+  'High Protein Dinner',
+  'Vegetarian Lunch',
+  'South Indian Breakfast',
+  'Low Carb Snack',
+  'Quick 15-min Meal',
+]
 
 function App() {
-  const [count, setCount] = useState(0)
+  const appTokenStyles = {
+    '--mobile-max-width': `${theme.layout.mobileMaxWidth}px`,
+    '--brand-green': theme.colors.primaryGreen,
+    '--nav-dark': theme.colors.darkBackground,
+    '--card-bg': theme.colors.cardBackground,
+    '--surface-bg': theme.colors.surfaceBackground,
+    '--shell-bg': theme.colors.shellBackground,
+    '--body-text': theme.colors.textBody,
+    '--heading-text': theme.colors.textHeading,
+  }
 
   return (
-    <>
-      <section id="center">
-        <div className="hero">
-          <img src={heroImg} className="base" width="170" height="179" alt="" />
-          <img src={reactLogo} className="framework" alt="React logo" />
-          <img src={viteLogo} className="vite" alt="Vite logo" />
-        </div>
-        <div>
-          <h1>Get started</h1>
-          <p>
-            Edit <code>src/App.jsx</code> and save to test <code>HMR</code> TESTING
-          </p>
-          <h1 className="text-3xl font-bold underline text-blue-600">
-            Tailwind is Working!
-          </h1>
-        </div>
-        <button
-          className="counter"
-          onClick={() => setCount((count) => count + 1)}
-        >
-          Count is {count}
-        </button>
-      </section>
-
-      <div className="ticks"></div>
-
-      <section id="next-steps">
-        <div id="docs">
-          <svg className="icon" role="presentation" aria-hidden="true">
-            <use href="/icons.svg#documentation-icon"></use>
-          </svg>
-          <h2>Documentation</h2>
-          <p>Your questions, answered</p>
-          <ul>
-            <li>
-              <a href="https://vite.dev/" target="_blank">
-                <img className="logo" src={viteLogo} alt="" />
-                Explore Vite
-              </a>
-            </li>
-            <li>
-              <a href="https://react.dev/" target="_blank">
-                <img className="button-icon" src={reactLogo} alt="" />
-                Learn more
-              </a>
-            </li>
-          </ul>
-        </div>
-        <div id="social">
-          <svg className="icon" role="presentation" aria-hidden="true">
-            <use href="/icons.svg#social-icon"></use>
-          </svg>
-          <h2>Connect with us</h2>
-          <p>Join the Vite community</p>
-          <ul>
-            <li>
-              <a href="https://github.com/vitejs/vite" target="_blank">
-                <svg
-                  className="button-icon"
-                  role="presentation"
-                  aria-hidden="true"
-                >
-                  <use href="/icons.svg#github-icon"></use>
-                </svg>
-                GitHub
-              </a>
-            </li>
-            <li>
-              <a href="https://chat.vite.dev/" target="_blank">
-                <svg
-                  className="button-icon"
-                  role="presentation"
-                  aria-hidden="true"
-                >
-                  <use href="/icons.svg#discord-icon"></use>
-                </svg>
-                Discord
-              </a>
-            </li>
-            <li>
-              <a href="https://x.com/vite_js" target="_blank">
-                <svg
-                  className="button-icon"
-                  role="presentation"
-                  aria-hidden="true"
-                >
-                  <use href="/icons.svg#x-icon"></use>
-                </svg>
-                X.com
-              </a>
-            </li>
-            <li>
-              <a href="https://bsky.app/profile/vite.dev" target="_blank">
-                <svg
-                  className="button-icon"
-                  role="presentation"
-                  aria-hidden="true"
-                >
-                  <use href="/icons.svg#bluesky-icon"></use>
-                </svg>
-                Bluesky
-              </a>
-            </li>
-          </ul>
-        </div>
-      </section>
-
-      <div className="ticks"></div>
-      <section id="spacer"></section>
-    </>
+    <div className="app-shell" style={appTokenStyles}>
+      <div className="mobile-frame">
+        <AppTopBar userName="Ananya" />
+        <main className="app-main">
+          <MealPlanScreen
+            mealData={placeholderMealData}
+            quickPickerOptions={quickPickerOptions}
+          />
+        </main>
+        <BottomNav activeTab="cart" />
+      </div>
+    </div>
   )
 }
 
