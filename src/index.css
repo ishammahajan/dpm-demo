@@ -537,6 +537,21 @@ body {
   color: #475569;
 }
 
+.pantry-summary-text {
+  margin: 0;
+  border-radius: 12px;
+  border: 1px solid #d9e4f1;
+  background: #f7fbff;
+  padding: 10px 12px;
+  font-size: 13px;
+  font-weight: 700;
+  color: #1f2937;
+}
+
+.pantry-ria-bubble {
+  animation: pantry-ria-enter 220ms ease-out;
+}
+
 .pantry-ingredient-list {
   list-style: none;
   margin: 0;
@@ -695,6 +710,18 @@ body {
 @keyframes toast-enter {
   from {
     transform: translateY(10px);
+    opacity: 0;
+  }
+
+  to {
+    transform: translateY(0);
+    opacity: 1;
+  }
+}
+
+@keyframes pantry-ria-enter {
+  from {
+    transform: translateY(6px);
     opacity: 0;
   }
 

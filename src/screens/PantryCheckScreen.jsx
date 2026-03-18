@@ -1,6 +1,27 @@
 import { ArrowLeft } from 'lucide-react'
+import { BudgetBar } from '../components/BudgetBar'
 import { IngredientCard } from '../components/IngredientCard'
 import { PrimaryCTA } from '../components/PrimaryCTA'
+import { RiaBubble } from '../components/RiaBubble'
+import { platforms, userBudget } from '../data/constants'
+
+function getCheapestPrice(prices) {
+  const cheapestPrice = platforms.reduce((lowestPrice, platform) => {
+    const currentPrice = prices?.[platform]
+
+    if (!Number.isFinite(currentPrice) || currentPrice < 0) {
+      return lowestPrice
+    }
+
+    if (lowestPrice === null || currentPrice < lowestPrice) {
+      return currentPrice
+    }
+
+    return lowestPrice
+  }, null)
+
+  return cheapestPrice ?? 0
+}
 
 export function PantryCheckScreen({
   mealData = {},
@@ -11,6 +32,10 @@ export function PantryCheckScreen({
 }) {
   const ingredients = Array.isArray(mealData?.ingredients) ? mealData.ingredients : []
   const mealName = mealData?.meal?.name || 'your meal'
+  const pantryMessage =
+    typeof mealData?.riaMessages?.pantryCheck === 'string'
+      ? mealData.riaMessages.pantryCheck
+      : ''
 
   function getPantrySelection(ingredient) {
     const ingredientId = ingredient?.id
@@ -23,6 +48,14 @@ export function PantryCheckScreen({
     return Boolean(ingredient?.inPantry)
   }
 
+  const ingredientsToBuy = ingredients.filter(
+    (ingredient) => !getPantrySelection(ingredient)
+  )
+  const estimatedBuyTotal = ingredientsToBuy.reduce(
+    (runningTotal, ingredient) => runningTotal + getCheapestPrice(ingredient?.prices),
+    0
+  )
+
   return (
     <section className="meal-screen pantry-screen">
       <div className="meal-screen-content">
@@ -33,6 +66,12 @@ export function PantryCheckScreen({
           </button>
         </div>
 
+        <BudgetBar
+          spent={userBudget.spentSoFar}
+          limit={userBudget.monthlyLimit}
+          currency={userBudget.currency}
+        />
+
         <div className="section-title-wrap">
           <div>
             <p className="screen-kicker">Screen 2</p>
@@ -42,6 +81,14 @@ export function PantryCheckScreen({
             </p>
           </div>
         </div>
+
+        <p className="pantry-summary-text" aria-live="polite">
+          {`${ingredientsToBuy.length} ingredients to buy - Est. ${userBudget.currency}${estimatedBuyTotal.toLocaleString('en-IN')}.`}
+        </p>
+
+        {pantryMessage ? (
+          <RiaBubble message={pantryMessage} className="pantry-ria-bubble" />
+        ) : null}
 
         {ingredients.length === 0 ? (
           <p className="pantry-empty-state">
