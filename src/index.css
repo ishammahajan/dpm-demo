@@ -70,7 +70,16 @@ body {
   flex: 1;
   min-height: 0;
   display: flex;
+  position: relative;
   overflow: hidden;
+}
+
+.screen-transition-wrap {
+  width: 100%;
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  will-change: transform, opacity;
 }
 
 .app-top-bar {
@@ -549,7 +558,7 @@ body {
 }
 
 .pantry-ria-bubble {
-  animation: pantry-ria-enter 220ms ease-out;
+  will-change: transform, opacity;
 }
 
 .pantry-ingredient-list {
@@ -642,6 +651,7 @@ body {
 .sticky-cta-wrap {
   position: sticky;
   bottom: 0;
+  z-index: 2;
   margin-top: auto;
   padding: 12px 0 calc(12px + env(safe-area-inset-bottom));
   background: linear-gradient(180deg,

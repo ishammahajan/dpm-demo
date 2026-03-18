@@ -1,4 +1,5 @@
 import { ArrowLeft } from 'lucide-react'
+import { motion as Motion } from 'motion/react'
 import { BudgetBar } from '../components/BudgetBar'
 import { IngredientCard } from '../components/IngredientCard'
 import { PrimaryCTA } from '../components/PrimaryCTA'
@@ -87,7 +88,13 @@ export function PantryCheckScreen({
         </p>
 
         {pantryMessage ? (
-          <RiaBubble message={pantryMessage} className="pantry-ria-bubble" />
+          <Motion.div
+            initial={{ opacity: 0, y: 8 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={{ duration: 0.24, ease: [0.22, 1, 0.36, 1], delay: 0.08 }}
+          >
+            <RiaBubble message={pantryMessage} className="pantry-ria-bubble" />
+          </Motion.div>
         ) : null}
 
         {ingredients.length === 0 ? (

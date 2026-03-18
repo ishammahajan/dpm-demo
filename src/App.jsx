@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
+import { AnimatePresence, motion as Motion } from 'motion/react'
 import { OPENROUTER_API_KEY } from './api/config'
 import { generateMealPlan } from './api/generateMeal'
 import { AppTopBar } from './components/AppTopBar'
@@ -23,6 +24,33 @@ const FALLBACK_MODE_MESSAGE =
 const GENERATION_FAILURE_MESSAGE = "Couldn't generate - using current plan"
 const COMPARE_PRICES_PLACEHOLDER_MESSAGE =
   'Compare prices is coming in Phase 3.'
+const SCREEN_ORDER = {
+  'meal-plan': 0,
+  'pantry-check': 1,
+}
+
+const screenTransitionVariants = {
+  initial: (direction) => ({
+    opacity: 0.45,
+    x: direction > 0 ? '12%' : '-12%',
+  }),
+  animate: {
+    opacity: 1,
+    x: '0%',
+    transition: {
+      duration: 0.3,
+      ease: [0.22, 1, 0.36, 1],
+    },
+  },
+  exit: (direction) => ({
+    opacity: 0.45,
+    x: direction > 0 ? '-12%' : '12%',
+    transition: {
+      duration: 0.24,
+      ease: [0.4, 0, 1, 1],
+    },
+  }),
+}
 
 function createPantrySelections(ingredients) {
   if (!Array.isArray(ingredients)) {
@@ -42,6 +70,7 @@ function createPantrySelections(ingredients) {
 function App() {
   const [mealData, setMealData] = useState(() => fallbackMealData)
   const [currentScreen, setCurrentScreen] = useState('meal-plan')
+  const [transitionDirection, setTransitionDirection] = useState(1)
   const [pantrySelections, setPantrySelections] = useState(() =>
     createPantrySelections(fallbackMealData.ingredients)
   )
@@ -99,12 +128,21 @@ function App() {
     }
   }
 
+  function navigateToScreen(nextScreen) {
+    const currentOrder = SCREEN_ORDER[currentScreen] ?? 0
+    const nextOrder = SCREEN_ORDER[nextScreen] ?? currentOrder
+    const nextDirection = nextOrder > currentOrder ? 1 : -1
+
+    setTransitionDirection(nextDirection)
+    setCurrentScreen(nextScreen)
+  }
+
   function toPantryCheck() {
-    setCurrentScreen('pantry-check')
+    navigateToScreen('pantry-check')
   }
 
   function toMealPlan() {
-    setCurrentScreen('meal-plan')
+    navigateToScreen('meal-plan')
   }
 
   function handlePantryToggle(ingredientId, isInPantry) {
@@ -138,25 +176,37 @@ function App() {
       <div className="mobile-frame">
         <AppTopBar userName="Ananya" />
         <main className="app-main">
-          {currentScreen === 'meal-plan' ? (
-            <MealPlanScreen
-              mealData={mealData}
-              quickPickerOptions={QUICK_PICKER_OPTIONS}
-              activeQuickPick={activeQuickPick}
-              isGenerating={isGenerating}
-              isFallbackOnlyMode={IS_FALLBACK_ONLY_MODE}
-              onQuickPick={handleQuickPick}
-              onPrimaryCtaClick={toPantryCheck}
-            />
-          ) : (
-            <PantryCheckScreen
-              mealData={mealData}
-              pantrySelections={pantrySelections}
-              onPantryToggle={handlePantryToggle}
-              onBack={toMealPlan}
-              onComparePrices={handleComparePrices}
-            />
-          )}
+          <AnimatePresence initial={false} mode="wait" custom={transitionDirection}>
+            <Motion.div
+              key={currentScreen}
+              className="screen-transition-wrap"
+              variants={screenTransitionVariants}
+              initial="initial"
+              animate="animate"
+              exit="exit"
+              custom={transitionDirection}
+            >
+              {currentScreen === 'meal-plan' ? (
+                <MealPlanScreen
+                  mealData={mealData}
+                  quickPickerOptions={QUICK_PICKER_OPTIONS}
+                  activeQuickPick={activeQuickPick}
+                  isGenerating={isGenerating}
+                  isFallbackOnlyMode={IS_FALLBACK_ONLY_MODE}
+                  onQuickPick={handleQuickPick}
+                  onPrimaryCtaClick={toPantryCheck}
+                />
+              ) : (
+                <PantryCheckScreen
+                  mealData={mealData}
+                  pantrySelections={pantrySelections}
+                  onPantryToggle={handlePantryToggle}
+                  onBack={toMealPlan}
+                  onComparePrices={handleComparePrices}
+                />
+              )}
+            </Motion.div>
+          </AnimatePresence>
         </main>
         <Toast message={toastMessage} isVisible={Boolean(toastMessage)} />
         <BottomNav activeTab="cart" />
