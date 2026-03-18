@@ -6,6 +6,7 @@ import { BottomNav } from './components/BottomNav'
 import { Toast } from './components/Toast'
 import { fallbackMealData } from './data/fallbackMeal'
 import { MealPlanScreen } from './screens/MealPlanScreen'
+import { PantryCheckScreen } from './screens/PantryCheckScreen'
 import { theme } from './styles/theme'
 
 const QUICK_PICKER_OPTIONS = [
@@ -21,12 +22,35 @@ const FALLBACK_MODE_MESSAGE =
   'Fallback demo mode active. Add VITE_OPENROUTER_KEY to regenerate plans.'
 const GENERATION_FAILURE_MESSAGE = "Couldn't generate - using current plan"
 
+function createPantrySelections(ingredients) {
+  if (!Array.isArray(ingredients)) {
+    return {}
+  }
+
+  return ingredients.reduce((selections, ingredient) => {
+    if (ingredient?.id === undefined || ingredient?.id === null) {
+      return selections
+    }
+
+    selections[String(ingredient.id)] = Boolean(ingredient.inPantry)
+    return selections
+  }, {})
+}
+
 function App() {
   const [mealData, setMealData] = useState(() => fallbackMealData)
+  const [currentScreen, setCurrentScreen] = useState('meal-plan')
+  const [pantrySelections, setPantrySelections] = useState(() =>
+    createPantrySelections(fallbackMealData.ingredients)
+  )
   const [isGenerating, setIsGenerating] = useState(false)
   const [activeQuickPick, setActiveQuickPick] = useState('')
   const [toastMessage, setToastMessage] = useState('')
   const latestRequestRef = useRef(0)
+
+  useEffect(() => {
+    setPantrySelections(createPantrySelections(mealData.ingredients))
+  }, [mealData.ingredients])
 
   useEffect(() => {
     if (!toastMessage) {
@@ -73,8 +97,12 @@ function App() {
     }
   }
 
-  function handlePrimaryCtaClick() {
-    // Phase 4 scope is Screen 1 only. Navigation wiring starts in later phases.
+  function toPantryCheck() {
+    setCurrentScreen('pantry-check')
+  }
+
+  function toMealPlan() {
+    setCurrentScreen('meal-plan')
   }
 
   const appTokenStyles = {
@@ -91,15 +119,23 @@ function App() {
       <div className="mobile-frame">
         <AppTopBar userName="Ananya" />
         <main className="app-main">
-          <MealPlanScreen
-            mealData={mealData}
-            quickPickerOptions={QUICK_PICKER_OPTIONS}
-            activeQuickPick={activeQuickPick}
-            isGenerating={isGenerating}
-            isFallbackOnlyMode={IS_FALLBACK_ONLY_MODE}
-            onQuickPick={handleQuickPick}
-            onPrimaryCtaClick={handlePrimaryCtaClick}
-          />
+          {currentScreen === 'meal-plan' ? (
+            <MealPlanScreen
+              mealData={mealData}
+              quickPickerOptions={QUICK_PICKER_OPTIONS}
+              activeQuickPick={activeQuickPick}
+              isGenerating={isGenerating}
+              isFallbackOnlyMode={IS_FALLBACK_ONLY_MODE}
+              onQuickPick={handleQuickPick}
+              onPrimaryCtaClick={toPantryCheck}
+            />
+          ) : (
+            <PantryCheckScreen
+              mealData={mealData}
+              pantrySelections={pantrySelections}
+              onBack={toMealPlan}
+            />
+          )}
         </main>
         <Toast message={toastMessage} isVisible={Boolean(toastMessage)} />
         <BottomNav activeTab="cart" />
