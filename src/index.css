@@ -660,6 +660,10 @@ body {
   padding-top: 0;
 }
 
+.price-compare-budget {
+  margin-top: -4px;
+}
+
 .price-compare-list {
   list-style: none;
   margin: 0;
@@ -976,6 +980,11 @@ body {
   border: 1px solid #d1deea;
   background: #fff;
   padding: 10px 12px;
+  display: grid;
+  gap: 6px;
+}
+
+.price-total-main-row {
   display: flex;
   align-items: center;
   justify-content: space-between;
@@ -994,6 +1003,49 @@ body {
   font-family: var(--font-heading);
   font-size: 16px;
   color: #0f172a;
+}
+
+.price-total-savings {
+  margin: 0;
+  font-size: 12px;
+  font-weight: 700;
+  color: #166534;
+}
+
+.cart-confirm-placeholder-screen {
+  gap: 14px;
+  padding-top: 0;
+}
+
+.cart-placeholder-card {
+  border-radius: 14px;
+  border: 1px solid #d1deea;
+  background: #fff;
+  padding: 14px;
+  display: grid;
+  gap: 6px;
+}
+
+.cart-placeholder-label {
+  margin: 0;
+  font-size: 12px;
+  font-weight: 700;
+  color: #334155;
+}
+
+.cart-placeholder-value {
+  margin: 0;
+  font-family: var(--font-heading);
+  font-size: 22px;
+  line-height: 1.2;
+  color: #0f172a;
+}
+
+.cart-placeholder-savings,
+.cart-placeholder-items {
+  margin: 0;
+  font-size: 13px;
+  color: #475569;
 }
 
 .sticky-cta-wrap {

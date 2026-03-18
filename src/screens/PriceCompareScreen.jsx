@@ -1,4 +1,5 @@
 import { ArrowLeft } from 'lucide-react'
+import { BudgetBar } from '../components/BudgetBar'
 import { PrimaryCTA } from '../components/PrimaryCTA'
 import { PlatformPrice } from '../components/PlatformPrice'
 import { RiaBubble } from '../components/RiaBubble'
@@ -81,6 +82,7 @@ export function PriceCompareScreen({
   onPlatformSelect = () => {},
   onSwapAccept = () => {},
   onSwapReject = () => {},
+  onConfirmCart = () => {},
   onBack = () => {},
 }) {
   const mealName = mealData?.meal?.name || 'your meal'
@@ -130,6 +132,19 @@ export function PriceCompareScreen({
     return runningTotal + selectedPrice
   }, 0)
 
+  const totalSavings = buyIngredients.reduce((runningSavings, buyItem) => {
+    const isBuyItemSwapAccepted = Boolean(swapAcceptanceByIngredientId?.[buyItem.key])
+    const resolvedLineItem = getResolvedLineItem(buyItem.ingredient, isBuyItemSwapAccepted)
+
+    if (!resolvedLineItem.isSwapApplied || !Number.isFinite(resolvedLineItem.savings)) {
+      return runningSavings
+    }
+
+    return runningSavings + Math.max(resolvedLineItem.savings, 0)
+  }, 0)
+
+  const projectedMonthlySpend = userBudget.spentSoFar + cartTotal
+
   const selectedPlatformCount = buyIngredients.filter(({ key, ingredient }) => {
     const isBuyItemSwapAccepted = Boolean(swapAcceptanceByIngredientId?.[key])
     const resolvedLineItem = getResolvedLineItem(ingredient, isBuyItemSwapAccepted)
@@ -146,6 +161,14 @@ export function PriceCompareScreen({
             Back
           </button>
         </div>
+
+        <BudgetBar
+          className="price-compare-budget"
+          spent={projectedMonthlySpend}
+          limit={userBudget.monthlyLimit}
+          currency={userBudget.currency}
+          label="Projected Monthly Grocery Spend"
+        />
 
         <div className="section-title-wrap">
           <div>
@@ -252,10 +275,27 @@ export function PriceCompareScreen({
 
       <div className="sticky-cta-wrap price-compare-footer">
         <div className="price-total-card" aria-live="polite">
-          <p className="price-total-label">Current Cart Total</p>
-          <p className="price-total-value">{`${userBudget.currency}${cartTotal.toLocaleString('en-IN')}`}</p>
+          <div className="price-total-main-row">
+            <p className="price-total-label">Current Cart Total</p>
+            <p className="price-total-value">{`${userBudget.currency}${cartTotal.toLocaleString('en-IN')}`}</p>
+          </div>
+          {totalSavings > 0 ? (
+            <p className="price-total-savings">
+              {`Savings ${userBudget.currency}${totalSavings.toLocaleString('en-IN')}`}
+            </p>
+          ) : null}
         </div>
-        <PrimaryCTA label="Confirm Cart" disabled />
+        <PrimaryCTA
+          label="Confirm Cart"
+          disabled={buyIngredients.length === 0}
+          onClick={() =>
+            onConfirmCart({
+              cartTotal,
+              totalSavings,
+              itemCount: buyIngredients.length,
+            })
+          }
+        />
       </div>
     </section>
   )

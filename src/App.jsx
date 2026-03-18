@@ -4,8 +4,9 @@ import { OPENROUTER_API_KEY } from './api/config'
 import { generateMealPlan } from './api/generateMeal'
 import { AppTopBar } from './components/AppTopBar'
 import { BottomNav } from './components/BottomNav'
+import { PrimaryCTA } from './components/PrimaryCTA'
 import { Toast } from './components/Toast'
-import { platforms } from './data/constants'
+import { platforms, userBudget } from './data/constants'
 import { fallbackMealData } from './data/fallbackMeal'
 import { MealPlanScreen } from './screens/MealPlanScreen'
 import { PantryCheckScreen } from './screens/PantryCheckScreen'
@@ -28,6 +29,7 @@ const SCREEN_ORDER = {
   'meal-plan': 0,
   'pantry-check': 1,
   'price-compare': 2,
+  'cart-confirm-placeholder': 3,
 }
 
 const screenTransitionVariants = {
@@ -176,6 +178,7 @@ function App() {
     useState({})
   const [swapAcceptanceByIngredientId, setSwapAcceptanceByIngredientId] =
     useState({})
+  const [confirmedCartSummary, setConfirmedCartSummary] = useState(null)
   const [isGenerating, setIsGenerating] = useState(false)
   const [activeQuickPick, setActiveQuickPick] = useState('')
   const [toastMessage, setToastMessage] = useState('')
@@ -195,6 +198,7 @@ function App() {
     setPantrySelections(createPantrySelections(mealData.ingredients))
     setSelectedPlatformsByIngredientId({})
     setSwapAcceptanceByIngredientId({})
+    setConfirmedCartSummary(null)
   }, [mealData.ingredients])
 
   useEffect(() => {
@@ -290,6 +294,10 @@ function App() {
     navigateToScreen('meal-plan')
   }
 
+  function toCartConfirmPlaceholder() {
+    navigateToScreen('cart-confirm-placeholder')
+  }
+
   function handlePantryToggle(ingredientId, isInPantry) {
     if (ingredientId === undefined || ingredientId === null) {
       return
@@ -358,6 +366,29 @@ function App() {
     }))
   }
 
+  function handleConfirmCart(summary) {
+    const safeCartTotal =
+      Number.isFinite(summary?.cartTotal) && summary.cartTotal >= 0
+        ? summary.cartTotal
+        : 0
+    const safeSavings =
+      Number.isFinite(summary?.totalSavings) && summary.totalSavings > 0
+        ? summary.totalSavings
+        : 0
+    const safeItemCount =
+      Number.isFinite(summary?.itemCount) && summary.itemCount >= 0
+        ? summary.itemCount
+        : 0
+
+    setConfirmedCartSummary({
+      cartTotal: safeCartTotal,
+      totalSavings: safeSavings,
+      itemCount: safeItemCount,
+    })
+
+    toCartConfirmPlaceholder()
+  }
+
   const appTokenStyles = {
     '--mobile-max-width': `${theme.layout.mobileMaxWidth}px`,
     '--brand-green': theme.colors.primaryGreen,
@@ -409,8 +440,56 @@ function App() {
                   onPlatformSelect={handlePlatformSelection}
                   onSwapAccept={(ingredientId) => handleSwapDecision(ingredientId, true)}
                   onSwapReject={(ingredientId) => handleSwapDecision(ingredientId, false)}
+                  onConfirmCart={handleConfirmCart}
                   onBack={toPantryCheck}
                 />
+              ) : currentScreen === 'cart-confirm-placeholder' ? (
+                <section className="meal-screen cart-confirm-placeholder-screen">
+                  <div className="meal-screen-content">
+                    <div className="pantry-header-row">
+                      <button type="button" className="pantry-back-button" onClick={toPriceCompare}>
+                        Back
+                      </button>
+                    </div>
+
+                    <div className="section-title-wrap">
+                      <div>
+                        <p className="screen-kicker">Screen 4 (Placeholder)</p>
+                        <h1 className="screen-title">Cart Confirmation</h1>
+                        <p className="screen-note">
+                          This placeholder confirms your cart handoff. Full order confirmation will be
+                          added in the next phase.
+                        </p>
+                      </div>
+                    </div>
+
+                    <div className="cart-placeholder-card" aria-live="polite">
+                      <p className="cart-placeholder-label">Current Cart Total</p>
+                      <p className="cart-placeholder-value">
+                        {userBudget.currency}
+                        {Number.isFinite(confirmedCartSummary?.cartTotal)
+                          ? confirmedCartSummary.cartTotal.toLocaleString('en-IN')
+                          : '0'}
+                      </p>
+                      {Number.isFinite(confirmedCartSummary?.totalSavings) &&
+                      confirmedCartSummary.totalSavings > 0 ? (
+                        <p className="cart-placeholder-savings">
+                          Savings captured: {userBudget.currency}
+                          {confirmedCartSummary.totalSavings.toLocaleString('en-IN')}
+                        </p>
+                      ) : null}
+                      {Number.isFinite(confirmedCartSummary?.itemCount) ? (
+                        <p className="cart-placeholder-items">
+                          {confirmedCartSummary.itemCount} items in current cart selection.
+                        </p>
+                      ) : null}
+                    </div>
+                  </div>
+
+                  <div className="sticky-cta-wrap">
+                    <PrimaryCTA label="Back to Price Compare" onClick={toPriceCompare} />
+                  </div>
+                </section>
               ) : (
                 <MealPlanScreen
                   mealData={mealData}
