@@ -501,6 +501,7 @@ body {
 
 .pantry-screen {
   gap: 14px;
+  padding-top: 0;
 }
 
 .pantry-header-row {
@@ -509,7 +510,8 @@ body {
   position: sticky;
   top: 0;
   z-index: 3;
-  padding: 2px 0 4px;
+  margin: 0 -16px;
+  padding: 10px 16px 8px;
   background: linear-gradient(180deg, rgba(249, 251, 252, 1) 0%, rgba(249, 251, 252, 0.94) 70%, rgba(249, 251, 252, 0) 100%);
 }
 
@@ -873,6 +875,10 @@ body {
 
   .meal-screen {
     padding-top: 16px;
+  }
+
+  .pantry-screen {
+    padding-top: 0;
   }
 
   .mobile-frame {
