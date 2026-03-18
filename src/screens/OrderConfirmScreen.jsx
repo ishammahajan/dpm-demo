@@ -176,6 +176,7 @@ export function OrderConfirmScreen({
   confirmedCartSummary = null,
   orderLifecycleState = {},
   onBack = () => {},
+  onBackToPlan = () => {},
   onPlaceOrder = () => {},
 }) {
   const mealName = mealData?.meal?.name || "your meal";
@@ -393,6 +394,13 @@ export function OrderConfirmScreen({
           disabled={lineItems.length === 0 || isPlacingOrder || isOrderComplete}
           onClick={() => onPlaceOrder(recommendedPlatform)}
         />
+        <button
+          type="button"
+          className="order-back-to-plan-button"
+          onClick={onBackToPlan}
+        >
+          Back to Plan
+        </button>
       </div>
     </section>
   );

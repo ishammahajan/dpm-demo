@@ -1182,6 +1182,32 @@ body {
   gap: 10px;
 }
 
+.order-back-to-plan-button {
+  width: 100%;
+  border-radius: 12px;
+  border: 1px solid #cbd5e1;
+  background: #fff;
+  color: #334155;
+  font-size: 13px;
+  font-weight: 700;
+  padding: 11px 12px;
+  cursor: pointer;
+  transition:
+    border-color 150ms ease,
+    color 150ms ease,
+    background-color 150ms ease;
+}
+
+.order-back-to-plan-button:hover {
+  border-color: #94a3b8;
+  background: #f8fafc;
+}
+
+.order-back-to-plan-button:focus-visible {
+  outline: 2px solid #2db544;
+  outline-offset: 2px;
+}
+
 .confetti-overlay {
   position: absolute;
   inset: 0;

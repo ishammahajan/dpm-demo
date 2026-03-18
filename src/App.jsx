@@ -436,6 +436,20 @@ function App() {
     navigateToScreen("meal-plan");
   }
 
+  function resetDownstreamFlowState() {
+    clearOrderLifecycleTimers();
+    setPantrySelections(createPantrySelections(mealData.ingredients));
+    setSelectedPlatformsByIngredientId({});
+    setSwapAcceptanceByIngredientId({});
+    setConfirmedCartSummary(null);
+    setOrderLifecycleState({ ...INITIAL_ORDER_LIFECYCLE_STATE });
+  }
+
+  function handleBackToPlanFromOrderConfirm() {
+    resetDownstreamFlowState();
+    toMealPlan();
+  }
+
   function toOrderConfirm() {
     navigateToScreen("order-confirm");
   }
@@ -711,6 +725,7 @@ function App() {
                   confirmedCartSummary={confirmedCartSummary}
                   orderLifecycleState={orderLifecycleState}
                   onBack={toPriceCompare}
+                  onBackToPlan={handleBackToPlanFromOrderConfirm}
                   onPlaceOrder={handlePlaceOrder}
                 />
               ) : (
