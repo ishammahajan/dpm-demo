@@ -1,7 +1,9 @@
-import { ArrowLeft } from "lucide-react";
+import { ArrowLeft, CircleCheck, Flame, LoaderCircle, Truck } from "lucide-react";
 import { motion as Motion } from "motion/react";
 import { BudgetBar } from "../components/BudgetBar";
+import { ConfettiOverlay } from "../components/ConfettiOverlay";
 import { PrimaryCTA } from "../components/PrimaryCTA";
+import { RiaBubble } from "../components/RiaBubble";
 import {
   platformDisplayNames,
   platforms,
@@ -149,6 +151,26 @@ function getOrderLifecycleLabel(orderLifecycleState) {
   return "Awaiting place-order action";
 }
 
+function getOrderConfirmationMessage(mealData) {
+  const message = mealData?.riaMessages?.orderConfirmation;
+
+  if (typeof message === "string" && message.trim().length > 0) {
+    return message;
+  }
+
+  return "Order placed. Your nutrition log has been updated.";
+}
+
+function getDeliveryEtaMinutes(itemCount) {
+  const safeItemCount = Number.isFinite(itemCount) && itemCount > 0 ? itemCount : 1;
+  return Math.min(25, 8 + safeItemCount * 2);
+}
+
+function getHealthyStreakCount(itemCount) {
+  const safeItemCount = Number.isFinite(itemCount) && itemCount > 0 ? itemCount : 1;
+  return Math.max(2, Math.min(14, Math.ceil(safeItemCount / 2) + 2));
+}
+
 export function OrderConfirmScreen({
   mealData = {},
   confirmedCartSummary = null,
@@ -171,10 +193,25 @@ export function OrderConfirmScreen({
     lineItems,
   );
   const recommendedPlatformLabel = getPlatformLabel(recommendedPlatform);
-  const checkoutCtaLabel = `Place Order on ${recommendedPlatformLabel}`;
+  const isPlacingOrder = Boolean(orderLifecycleState?.isPlacingOrder);
+  const isOrderComplete = Boolean(orderLifecycleState?.isOrderComplete);
+  const isConfettiVisible = Boolean(orderLifecycleState?.isConfettiVisible);
+  const shouldShowOrderConfirmation = isOrderComplete && !isConfettiVisible;
+  const orderConfirmationMessage = getOrderConfirmationMessage(mealData);
+  const deliveryEtaMinutes = getDeliveryEtaMinutes(itemCount);
+  const healthyStreakCount = getHealthyStreakCount(itemCount);
+  const checkoutCtaLabel = isPlacingOrder
+    ? "Placing Order..."
+    : isOrderComplete
+      ? "Order Placed"
+      : `Place Order on ${recommendedPlatformLabel}`;
 
   return (
-    <section className="meal-screen order-confirm-screen">
+    <section
+      className={`meal-screen order-confirm-screen${isOrderComplete ? " is-order-complete" : ""}`}
+    >
+      <ConfettiOverlay isVisible={isConfettiVisible} />
+
       <div className="meal-screen-content">
         <div className="pantry-header-row">
           <button type="button" className="pantry-back-button" onClick={onBack}>
@@ -204,6 +241,13 @@ export function OrderConfirmScreen({
         <p className="order-confirm-summary-text" aria-live="polite">
           {`${itemCount} items confirmed | Total ${userBudget.currency}${cartTotal.toLocaleString("en-IN")}`}
         </p>
+
+        {isPlacingOrder ? (
+          <p className="order-loading-state" aria-live="polite">
+            <LoaderCircle size={14} className="order-loading-icon" aria-hidden="true" />
+            Securing your checkout slot...
+          </p>
+        ) : null}
 
         {lineItems.length === 0 ? (
           <p className="pantry-empty-state">
@@ -283,12 +327,70 @@ export function OrderConfirmScreen({
             {`Order lifecycle state: ${getOrderLifecycleLabel(orderLifecycleState)}`}
           </p>
         </article>
+
+        {isOrderComplete ? (
+          <div className="order-completion-wrap" aria-live="polite">
+            <Motion.article
+              className="order-status-card"
+              initial={{ opacity: 0, y: 10 }}
+              animate={{ opacity: 1, y: 0 }}
+              transition={{ duration: 0.24, ease: [0.22, 1, 0.36, 1] }}
+            >
+              <div className="order-status-icon-wrap is-delivery" aria-hidden="true">
+                <Truck size={14} />
+              </div>
+              <div>
+                <p className="order-status-title">Delivery In Progress</p>
+                <p className="order-status-note">
+                  {`Estimated arrival in about ${deliveryEtaMinutes} mins.`}
+                </p>
+              </div>
+            </Motion.article>
+
+            <Motion.article
+              className="order-status-card"
+              initial={{ opacity: 0, y: 10 }}
+              animate={{ opacity: 1, y: 0 }}
+              transition={{ duration: 0.24, ease: [0.22, 1, 0.36, 1], delay: 0.06 }}
+            >
+              <div className="order-status-icon-wrap is-streak" aria-hidden="true">
+                <Flame size={14} />
+              </div>
+              <div>
+                <p className="order-status-title">Healthy Streak Active</p>
+                <p className="order-status-note">
+                  {`${healthyStreakCount}-meal streak unlocked with ${mealName} logged.`}
+                </p>
+              </div>
+            </Motion.article>
+
+            {shouldShowOrderConfirmation ? (
+              <Motion.div
+                initial={{ opacity: 0, y: 10 }}
+                animate={{ opacity: 1, y: 0 }}
+                transition={{ duration: 0.26, ease: [0.22, 1, 0.36, 1], delay: 0.1 }}
+              >
+                <RiaBubble
+                  className="order-confirm-ria-bubble"
+                  title="Ria"
+                  message={orderConfirmationMessage}
+                  timestamp="Auto-logged now"
+                />
+              </Motion.div>
+            ) : null}
+
+            <p className="order-complete-banner">
+              <CircleCheck size={14} aria-hidden="true" />
+              Order completed successfully.
+            </p>
+          </div>
+        ) : null}
       </div>
 
       <div className="sticky-cta-wrap order-confirm-footer">
         <PrimaryCTA
           label={checkoutCtaLabel}
-          disabled={lineItems.length === 0}
+          disabled={lineItems.length === 0 || isPlacingOrder || isOrderComplete}
           onClick={() => onPlaceOrder(recommendedPlatform)}
         />
       </div>

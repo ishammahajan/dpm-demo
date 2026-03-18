@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { AnimatePresence, motion as Motion } from "motion/react";
 import { OPENROUTER_API_KEY } from "./api/config";
 import { generateMealPlan } from "./api/generateMeal";
@@ -279,6 +279,15 @@ function App() {
   const [activeQuickPick, setActiveQuickPick] = useState("");
   const [toastMessage, setToastMessage] = useState("");
   const latestRequestRef = useRef(0);
+  const orderLifecycleTimeoutIdsRef = useRef([]);
+
+  const clearOrderLifecycleTimers = useCallback(() => {
+    orderLifecycleTimeoutIdsRef.current.forEach((timeoutId) => {
+      window.clearTimeout(timeoutId);
+    });
+
+    orderLifecycleTimeoutIdsRef.current = [];
+  }, []);
 
   const ingredientPricesById = useMemo(
     () => createIngredientPricesById(mealData.ingredients),
@@ -291,12 +300,43 @@ function App() {
   );
 
   useEffect(() => {
+    clearOrderLifecycleTimers();
     setPantrySelections(createPantrySelections(mealData.ingredients));
     setSelectedPlatformsByIngredientId({});
     setSwapAcceptanceByIngredientId({});
     setConfirmedCartSummary(null);
     setOrderLifecycleState({ ...INITIAL_ORDER_LIFECYCLE_STATE });
-  }, [mealData.ingredients]);
+  }, [mealData.ingredients, clearOrderLifecycleTimers]);
+
+  useEffect(() => {
+    return () => {
+      clearOrderLifecycleTimers();
+    };
+  }, [clearOrderLifecycleTimers]);
+
+  useEffect(() => {
+    if (currentScreen === "order-confirm") {
+      return;
+    }
+
+    clearOrderLifecycleTimers();
+
+    setOrderLifecycleState((previousState) => {
+      if (!previousState.isPlacingOrder && !previousState.isConfettiVisible) {
+        return previousState;
+      }
+
+      if (previousState.isOrderComplete) {
+        return {
+          ...previousState,
+          isPlacingOrder: false,
+          isConfettiVisible: false,
+        };
+      }
+
+      return { ...INITIAL_ORDER_LIFECYCLE_STATE };
+    });
+  }, [currentScreen, clearOrderLifecycleTimers]);
 
   useEffect(() => {
     setSelectedPlatformsByIngredientId((previousSelections) => {
@@ -469,6 +509,8 @@ function App() {
   }
 
   function handleConfirmCart(summary) {
+    clearOrderLifecycleTimers();
+
     const normalizedLineItems = normalizeConfirmedLineItems(summary?.lineItems);
     const derivedCartTotal = normalizedLineItems.reduce(
       (runningTotal, lineItem) => runningTotal + lineItem.selectedPrice,
@@ -557,6 +599,48 @@ function App() {
     toOrderConfirm();
   }
 
+  function handlePlaceOrder() {
+    if (currentScreen !== "order-confirm") {
+      return;
+    }
+
+    if (orderLifecycleState.isPlacingOrder || orderLifecycleState.isOrderComplete) {
+      return;
+    }
+
+    clearOrderLifecycleTimers();
+    setOrderLifecycleState({
+      isPlacingOrder: true,
+      isOrderComplete: false,
+      isConfettiVisible: false,
+    });
+
+    const loadingTimeoutId = window.setTimeout(() => {
+      setOrderLifecycleState({
+        isPlacingOrder: false,
+        isOrderComplete: true,
+        isConfettiVisible: true,
+      });
+
+      const confettiTimeoutId = window.setTimeout(() => {
+        setOrderLifecycleState((previousState) => {
+          if (!previousState.isOrderComplete || !previousState.isConfettiVisible) {
+            return previousState;
+          }
+
+          return {
+            ...previousState,
+            isConfettiVisible: false,
+          };
+        });
+      }, 3000);
+
+      orderLifecycleTimeoutIdsRef.current.push(confettiTimeoutId);
+    }, 1000);
+
+    orderLifecycleTimeoutIdsRef.current.push(loadingTimeoutId);
+  }
+
   const appTokenStyles = {
     "--mobile-max-width": `${theme.layout.mobileMaxWidth}px`,
     "--brand-green": theme.colors.primaryGreen,
@@ -627,6 +711,7 @@ function App() {
                   confirmedCartSummary={confirmedCartSummary}
                   orderLifecycleState={orderLifecycleState}
                   onBack={toPriceCompare}
+                  onPlaceOrder={handlePlaceOrder}
                 />
               ) : (
                 <MealPlanScreen
