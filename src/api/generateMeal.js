@@ -1,4 +1,10 @@
-import { MODEL, OPENROUTER_API_KEY, OPENROUTER_API_URL } from './config'
+import {
+  AI_LOGGING_ENABLED,
+  MODEL,
+  OPENROUTER_API_KEY,
+  OPENROUTER_API_URL,
+  OPENROUTER_REASONING,
+} from './config'
 import { hasMinimumMealStructure } from '../utils/mealValidation'
 
 const SYSTEM_PROMPT = `You are a meal planning AI for the Indian health app HealthifyMe.
@@ -114,16 +120,62 @@ function getCompletionContent(responsePayload) {
   return ''
 }
 
+function logAiInfo(message, details) {
+  if (!AI_LOGGING_ENABLED) {
+    return
+  }
+
+  if (details === undefined) {
+    console.info(`[HealthifyCart AI] ${message}`)
+    return
+  }
+
+  console.info(`[HealthifyCart AI] ${message}`, details)
+}
+
+function logAiWarn(message, details) {
+  if (!AI_LOGGING_ENABLED) {
+    return
+  }
+
+  if (details === undefined) {
+    console.warn(`[HealthifyCart AI] ${message}`)
+    return
+  }
+
+  console.warn(`[HealthifyCart AI] ${message}`, details)
+}
+
+function logAiError(message, details) {
+  if (!AI_LOGGING_ENABLED) {
+    return
+  }
+
+  if (details === undefined) {
+    console.error(`[HealthifyCart AI] ${message}`)
+    return
+  }
+
+  console.error(`[HealthifyCart AI] ${message}`, details)
+}
+
 export async function generateMealPlan(userPreference = '') {
   const userMessage = userPreference
     ? `Generate a meal plan for: ${userPreference}`
     : 'Generate a healthy Indian dinner meal plan'
 
   if (!OPENROUTER_API_KEY) {
+    logAiWarn('Skipping request because API key is missing.')
     return { success: false, data: null }
   }
 
   try {
+    logAiInfo('Starting meal generation request.', {
+      model: MODEL,
+      preference: userPreference || 'default',
+      reasoning: OPENROUTER_REASONING,
+    })
+
     const response = await fetch(OPENROUTER_API_URL, {
       method: 'POST',
       headers: {
@@ -136,12 +188,19 @@ export async function generateMealPlan(userPreference = '') {
           { role: 'system', content: `${SYSTEM_PROMPT}\n${JSON_SCHEMA}` },
           { role: 'user', content: userMessage },
         ],
+        reasoning: OPENROUTER_REASONING,
         temperature: 0.7,
         max_tokens: 1500,
       }),
     })
 
+    logAiInfo('Received response from OpenRouter.', {
+      status: response.status,
+      ok: response.ok,
+    })
+
     if (!response.ok) {
+      logAiWarn('OpenRouter request failed.', { status: response.status })
       return { success: false, data: null }
     }
 
@@ -149,17 +208,27 @@ export async function generateMealPlan(userPreference = '') {
     const content = getCompletionContent(responseData)
 
     if (!content) {
+      logAiWarn('Model returned empty content.')
       return { success: false, data: null }
     }
 
     const parsed = parseJsonContent(content)
 
     if (!hasMinimumMealStructure(parsed)) {
+      logAiWarn('Model response failed structure validation.')
       return { success: false, data: null }
     }
 
+    logAiInfo('Meal generation succeeded.', {
+      model: responseData?.model,
+      usage: responseData?.usage,
+    })
+
     return { success: true, data: parsed }
-  } catch {
+  } catch (error) {
+    logAiError('Unexpected error during meal generation.', {
+      message: error instanceof Error ? error.message : String(error),
+    })
     return { success: false, data: null }
   }
 }
