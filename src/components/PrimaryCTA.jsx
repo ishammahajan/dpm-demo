@@ -1,8 +1,15 @@
-export function PrimaryCTA({ label = 'Get Ingredients', onClick, disabled = false }) {
+export function PrimaryCTA({
+  label = 'Get Ingredients',
+  onClick,
+  disabled = false,
+  className = '',
+}) {
+  const mergedClassName = ['primary-cta', className].filter(Boolean).join(' ')
+
   return (
     <button
       type="button"
-      className="primary-cta"
+      className={mergedClassName}
       onClick={onClick}
       disabled={disabled}
     >

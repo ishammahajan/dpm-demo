@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
+import { OPENROUTER_API_KEY } from './api/config'
 import { generateMealPlan } from './api/generateMeal'
 import { AppTopBar } from './components/AppTopBar'
 import { BottomNav } from './components/BottomNav'
@@ -15,7 +16,10 @@ const QUICK_PICKER_OPTIONS = [
   'Quick 15-min Meal',
 ]
 
-const GENERATION_FAILURE_MESSAGE = "Couldn't generate — using current plan"
+const IS_FALLBACK_ONLY_MODE = OPENROUTER_API_KEY.trim().length === 0
+const FALLBACK_MODE_MESSAGE =
+  'Fallback demo mode active. Add VITE_OPENROUTER_KEY to regenerate plans.'
+const GENERATION_FAILURE_MESSAGE = "Couldn't generate - using current plan"
 
 function App() {
   const [mealData, setMealData] = useState(() => fallbackMealData)
@@ -39,25 +43,34 @@ function App() {
   }, [toastMessage])
 
   async function handleQuickPick(label) {
-    const requestId = latestRequestRef.current + 1
-    latestRequestRef.current = requestId
-
     setActiveQuickPick(label)
-    setIsGenerating(true)
 
-    const result = await generateMealPlan(label)
-
-    if (requestId !== latestRequestRef.current) {
+    if (IS_FALLBACK_ONLY_MODE) {
+      setToastMessage(FALLBACK_MODE_MESSAGE)
       return
     }
 
-    if (result.success && result.data) {
-      setMealData(result.data)
-    } else {
-      setToastMessage(GENERATION_FAILURE_MESSAGE)
-    }
+    const requestId = latestRequestRef.current + 1
+    latestRequestRef.current = requestId
+    setIsGenerating(true)
 
-    setIsGenerating(false)
+    try {
+      const result = await generateMealPlan(label)
+
+      if (requestId !== latestRequestRef.current) {
+        return
+      }
+
+      if (result.success && result.data) {
+        setMealData(result.data)
+      } else {
+        setToastMessage(GENERATION_FAILURE_MESSAGE)
+      }
+    } finally {
+      if (requestId === latestRequestRef.current) {
+        setIsGenerating(false)
+      }
+    }
   }
 
   function handlePrimaryCtaClick() {
@@ -70,8 +83,6 @@ function App() {
     '--nav-dark': theme.colors.darkBackground,
     '--card-bg': theme.colors.cardBackground,
     '--surface-bg': theme.colors.surfaceBackground,
-    '--shell-bg': theme.colors.shellBackground,
-    '--body-text': theme.colors.textBody,
     '--heading-text': theme.colors.textHeading,
   }
 
@@ -85,6 +96,7 @@ function App() {
             quickPickerOptions={QUICK_PICKER_OPTIONS}
             activeQuickPick={activeQuickPick}
             isGenerating={isGenerating}
+            isFallbackOnlyMode={IS_FALLBACK_ONLY_MODE}
             onQuickPick={handleQuickPick}
             onPrimaryCtaClick={handlePrimaryCtaClick}
           />

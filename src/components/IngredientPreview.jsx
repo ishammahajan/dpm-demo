@@ -22,26 +22,30 @@ export function IngredientPreview({ ingredients = [] }) {
         {pantryCount} in pantry, {Math.max(items.length - pantryCount, 0)} to buy
       </p>
 
-      <ul className="ingredient-list">
-        {visibleItems.map((ingredient, index) => (
-          <li
-            key={`${ingredient.id || index}-${ingredient.name || 'ingredient'}`}
-            className="ingredient-row"
-          >
-            <div>
-              <p className="ingredient-name">{ingredient.name}</p>
-              <p className="ingredient-meta">{ingredient.qty}</p>
-            </div>
-            <span
-              className={`ingredient-status${
-                ingredient.inPantry ? ' is-pantry' : ' is-buy'
-              }`}
+      {items.length === 0 ? (
+        <p className="ingredient-empty">No ingredients available yet.</p>
+      ) : (
+        <ul className="ingredient-list">
+          {visibleItems.map((ingredient, index) => (
+            <li
+              key={`${ingredient.id || index}-${ingredient.name || 'ingredient'}`}
+              className="ingredient-row"
             >
-              {ingredient.inPantry ? 'In pantry' : 'Need to buy'}
-            </span>
-          </li>
-        ))}
-      </ul>
+              <div>
+                <p className="ingredient-name">{ingredient.name || 'Ingredient'}</p>
+                <p className="ingredient-meta">{ingredient.qty || 'Qty not set'}</p>
+              </div>
+              <span
+                className={`ingredient-status${
+                  ingredient.inPantry ? ' is-pantry' : ' is-buy'
+                }`}
+              >
+                {ingredient.inPantry ? 'In pantry' : 'Need to buy'}
+              </span>
+            </li>
+          ))}
+        </ul>
+      )}
 
       {hasMoreItems ? (
         <button

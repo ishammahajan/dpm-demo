@@ -1,16 +1,38 @@
-# React + Vite
+# HealthifyCart Phase 1 Demo
 
-This template provides a minimal setup to get React working in Vite with HMR and some ESLint rules.
+This workspace contains Phase 1 only (Screen 1 meal-plan flow) for demo handoff.
 
-Currently, two official plugins are available:
+## Run
 
-- [@vitejs/plugin-react](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react) uses [Oxc](https://oxc.rs)
-- [@vitejs/plugin-react-swc](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react-swc) uses [SWC](https://swc.rs/)
+1. Install dependencies:
+	- `pnpm install`
+2. Start local demo:
+	- `pnpm dev`
+3. Production checks:
+	- `pnpm lint`
+	- `pnpm build`
 
-## React Compiler
+## Environment
 
-The React Compiler is not enabled on this template because of its impact on dev & build performances. To add it, see [this documentation](https://react.dev/learn/react-compiler/installation).
+Create a local `.env` file:
 
-## Expanding the ESLint configuration
+```env
+VITE_OPENROUTER_KEY=your-openrouter-key
+```
 
-If you are developing a production application, we recommend using TypeScript with type-aware lint rules enabled. Check out the [TS template](https://github.com/vitejs/vite/tree/main/packages/create-vite/template-react-ts) for information on how to integrate TypeScript and [`typescript-eslint`](https://typescript-eslint.io) in your project.
+Notes:
+- If `VITE_OPENROUTER_KEY` is missing, the app runs in fallback demo mode.
+- Fallback demo mode still renders full Screen 1 from static meal data and does not require network access.
+- Quick picker taps in fallback mode keep the current meal and show a guidance toast.
+
+## Demo Scope (Phase 1)
+
+- Included:
+  - Mobile-framed Screen 1 layout
+  - Meal card and ingredient preview
+  - Quick picker meal regeneration via OpenRouter when key is configured
+  - Graceful failure handling with fallback continuity
+- Excluded (later phases):
+  - Pantry management and swaps flow
+  - Multi-screen navigation behavior
+  - Checkout/order execution

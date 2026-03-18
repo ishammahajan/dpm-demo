@@ -1,11 +1,14 @@
 export function MealTypePicker({
-  options,
-  activeOption,
-  onSelect,
+  options = [],
+  activeOption = '',
+  onSelect = () => {},
   isGenerating = false,
+  className = '',
 }) {
+  const mergedClassName = ['quick-picker-row', className].filter(Boolean).join(' ')
+
   return (
-    <div className="quick-picker-row" aria-label="Meal type quick picker">
+    <div className={mergedClassName} aria-label="Meal type quick picker">
       {options.map((option) => {
         const isActive = option === activeOption
 
