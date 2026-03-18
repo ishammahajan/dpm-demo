@@ -299,6 +299,24 @@ function App() {
     toPriceCompare()
   }
 
+  function handlePlatformSelection(ingredientId, platform) {
+    if (ingredientId === undefined || ingredientId === null) {
+      return
+    }
+
+    const key = String(ingredientId)
+    const prices = ingredientPricesById[key]
+
+    if (!isValidPlatformSelection(platform, prices)) {
+      return
+    }
+
+    setSelectedPlatformsByIngredientId((previousSelections) => ({
+      ...previousSelections,
+      [key]: platform,
+    }))
+  }
+
   const appTokenStyles = {
     '--mobile-max-width': `${theme.layout.mobileMaxWidth}px`,
     '--brand-green': theme.colors.primaryGreen,
@@ -347,6 +365,7 @@ function App() {
                   buyIngredientIds={buyIngredientIds}
                   selectedPlatformsByIngredientId={selectedPlatformsByIngredientId}
                   swapAcceptanceByIngredientId={swapAcceptanceByIngredientId}
+                  onPlatformSelect={handlePlatformSelection}
                   onBack={toPantryCheck}
                 />
               ) : (
