@@ -6,6 +6,11 @@
   --frame-radius: 30px;
   --card-radius: 20px;
   --pill-radius: 999px;
+  --motion-duration-fast: 140ms;
+  --motion-duration-ui: 180ms;
+  --motion-duration-emphasis: 3200ms;
+  --motion-ease-standard: cubic-bezier(0.2, 0, 0, 1);
+  --motion-ease-emphasis: cubic-bezier(0.45, 0.05, 0.55, 0.95);
   --text-heading: #111827;
   --text-body: #374151;
   --text-muted: #4b5563;
@@ -72,6 +77,80 @@ body {
   display: flex;
   position: relative;
   overflow: hidden;
+}
+
+.demo-live-region {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+  border: 0;
+}
+
+.demo-annotation-banner {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  border-bottom: 1px solid #dbe5f1;
+  background: linear-gradient(140deg, #f0f7ff 0%, #ecfdf3 100%);
+  padding: 9px 12px;
+}
+
+.demo-annotation-copy-wrap {
+  min-width: 0;
+  flex: 1;
+  display: grid;
+  gap: 3px;
+}
+
+.demo-annotation-status {
+  margin: 0;
+  font-size: 11px;
+  font-weight: 700;
+  color: #1e3a8a;
+}
+
+.demo-annotation-copy {
+  margin: 0;
+  font-size: 12px;
+  color: #334155;
+}
+
+.demo-stop-button {
+  border: 1px solid #b8c7da;
+  border-radius: var(--pill-radius);
+  background: #fff;
+  color: #1f2937;
+  font-size: 11px;
+  font-weight: 700;
+  line-height: 1;
+  padding: 8px 11px;
+  white-space: nowrap;
+  cursor: pointer;
+  transition:
+    border-color var(--motion-duration-fast) var(--motion-ease-standard),
+    background-color var(--motion-duration-fast) var(--motion-ease-standard),
+    color var(--motion-duration-fast) var(--motion-ease-standard),
+    transform var(--motion-duration-fast) var(--motion-ease-standard);
+}
+
+.demo-stop-button:hover {
+  border-color: #8ba7c8;
+  background: #f8fafc;
+  transform: translateY(-1px);
+}
+
+.demo-stop-button:active {
+  transform: translateY(0) scale(0.98);
+}
+
+.demo-stop-button:focus-visible {
+  outline: 2px solid #2db544;
+  outline-offset: 2px;
 }
 
 .screen-transition-wrap {
@@ -592,10 +671,19 @@ body {
   padding: 12px;
   display: grid;
   gap: 10px;
+  transition:
+    border-color var(--motion-duration-ui) var(--motion-ease-standard),
+    background-color var(--motion-duration-ui) var(--motion-ease-standard),
+    box-shadow var(--motion-duration-ui) var(--motion-ease-standard);
 }
 
 .pantry-ingredient-card.is-disabled {
   opacity: 0.6;
+}
+
+.pantry-ingredient-card:not(.is-disabled):focus-within {
+  border-color: #bfd6c5;
+  box-shadow: 0 6px 14px rgba(15, 23, 42, 0.08);
 }
 
 .pantry-ingredient-info {
@@ -633,10 +721,15 @@ body {
   padding: 7px 10px;
   cursor: pointer;
   transition:
-    border-color 160ms ease,
-    background-color 160ms ease,
-    color 160ms ease,
-    box-shadow 160ms ease;
+    border-color var(--motion-duration-ui) var(--motion-ease-standard),
+    background-color var(--motion-duration-ui) var(--motion-ease-standard),
+    color var(--motion-duration-ui) var(--motion-ease-standard),
+    box-shadow var(--motion-duration-ui) var(--motion-ease-standard),
+    transform var(--motion-duration-fast) var(--motion-ease-standard);
+}
+
+.pantry-toggle-option:hover {
+  border-color: #9ca3af;
 }
 
 .pantry-toggle-option.is-have.is-active {
@@ -658,6 +751,10 @@ body {
 
 .pantry-toggle-option:disabled {
   cursor: not-allowed;
+}
+
+.pantry-toggle-option:active:not(:disabled) {
+  transform: scale(0.98);
 }
 
 .price-compare-screen {
@@ -693,11 +790,20 @@ body {
   padding: 12px;
   display: grid;
   gap: 8px;
+  transition:
+    border-color var(--motion-duration-ui) var(--motion-ease-standard),
+    background-color var(--motion-duration-ui) var(--motion-ease-standard),
+    box-shadow var(--motion-duration-ui) var(--motion-ease-standard);
 }
 
 .swap-card.is-accepted {
   border-color: #86efac;
   background: #f0fdf4;
+  box-shadow: 0 7px 16px rgba(34, 197, 94, 0.12);
+}
+
+.swap-card:focus-within {
+  box-shadow: 0 6px 14px rgba(15, 23, 42, 0.08);
 }
 
 .swap-card-heading-row {
@@ -781,10 +887,15 @@ body {
   padding: 8px 10px;
   cursor: pointer;
   transition:
-    border-color 160ms ease,
-    background-color 160ms ease,
-    color 160ms ease,
-    box-shadow 160ms ease;
+    border-color var(--motion-duration-ui) var(--motion-ease-standard),
+    background-color var(--motion-duration-ui) var(--motion-ease-standard),
+    color var(--motion-duration-ui) var(--motion-ease-standard),
+    box-shadow var(--motion-duration-ui) var(--motion-ease-standard),
+    transform var(--motion-duration-fast) var(--motion-ease-standard);
+}
+
+.swap-action-button:hover {
+  border-color: #9ca3af;
 }
 
 .swap-action-button.is-accept.is-active {
@@ -802,6 +913,10 @@ body {
 .swap-action-button:focus-visible {
   outline: 2px solid #2db544;
   outline-offset: 2px;
+}
+
+.swap-action-button:active {
+  transform: scale(0.98);
 }
 
 .price-compare-list-item {
@@ -897,15 +1012,19 @@ body {
   text-align: left;
   padding: 9px 10px;
   transition:
-    border-color 160ms ease,
-    background-color 160ms ease,
-    box-shadow 160ms ease,
-    transform 160ms ease;
+    border-color var(--motion-duration-ui) var(--motion-ease-standard),
+    background-color var(--motion-duration-ui) var(--motion-ease-standard),
+    box-shadow var(--motion-duration-ui) var(--motion-ease-standard),
+    transform var(--motion-duration-fast) var(--motion-ease-standard);
 }
 
 .platform-price-chip:hover {
   border-color: #9ca3af;
   transform: translateY(-1px);
+}
+
+.platform-price-chip:active:not(:disabled) {
+  transform: translateY(0) scale(0.985);
 }
 
 .platform-price-chip:focus-visible {
@@ -960,6 +1079,11 @@ body {
   border-color: #86efac;
   color: #166534;
   background: #dcfce7;
+}
+
+.platform-price-chip.is-cheapest:not(.is-selected) .platform-price-badge.is-cheapest {
+  animation: cheapest-pulse var(--motion-duration-emphasis) var(--motion-ease-emphasis) 1200ms infinite;
+  will-change: transform, opacity;
 }
 
 .platform-price-badge.is-selected {
@@ -1319,6 +1443,55 @@ body {
       rgba(238, 243, 247, 1) 100%);
 }
 
+.meal-demo-control-wrap {
+  display: grid;
+  gap: 6px;
+  margin-bottom: 10px;
+}
+
+.demo-secondary-cta {
+  width: 100%;
+  border: 1px solid #bfd6c5;
+  border-radius: 12px;
+  background: #f7fbf8;
+  color: #1f2937;
+  font-size: 13px;
+  font-weight: 700;
+  padding: 10px 12px;
+  cursor: pointer;
+  transition:
+    border-color var(--motion-duration-ui) var(--motion-ease-standard),
+    background-color var(--motion-duration-ui) var(--motion-ease-standard),
+    color var(--motion-duration-ui) var(--motion-ease-standard),
+    transform var(--motion-duration-fast) var(--motion-ease-standard);
+}
+
+.demo-secondary-cta:hover {
+  border-color: #8bc69a;
+  background: #edf8f0;
+  transform: translateY(-1px);
+}
+
+.demo-secondary-cta:active:not(:disabled) {
+  transform: translateY(0) scale(0.985);
+}
+
+.demo-secondary-cta:focus-visible {
+  outline: 2px solid #2db544;
+  outline-offset: 2px;
+}
+
+.demo-secondary-cta:disabled {
+  opacity: 0.65;
+  cursor: not-allowed;
+}
+
+.demo-secondary-note {
+  margin: 0;
+  font-size: 11px;
+  color: #475569;
+}
+
 .primary-cta {
   width: 100%;
   border: none;
@@ -1331,13 +1504,18 @@ body {
   box-shadow: 0 8px 18px rgba(16, 185, 129, 0.26);
   cursor: pointer;
   transition:
-    transform 160ms ease,
-    box-shadow 160ms ease;
+    transform var(--motion-duration-fast) var(--motion-ease-standard),
+    box-shadow var(--motion-duration-ui) var(--motion-ease-standard);
 }
 
 .primary-cta:hover {
   transform: translateY(-1px);
   box-shadow: 0 12px 22px rgba(16, 185, 129, 0.3);
+}
+
+.primary-cta:active:not(:disabled) {
+  transform: translateY(0) scale(0.985);
+  box-shadow: 0 7px 16px rgba(16, 185, 129, 0.22);
 }
 
 .primary-cta:focus-visible {
@@ -1399,6 +1577,20 @@ body {
   to {
     transform: translateY(0);
     opacity: 1;
+  }
+}
+
+@keyframes cheapest-pulse {
+
+  0%,
+  100% {
+    opacity: 0.94;
+    transform: scale(1);
+  }
+
+  48% {
+    opacity: 1;
+    transform: scale(1.04);
   }
 }
 
@@ -1561,5 +1753,23 @@ body {
     max-height: 100dvh;
     border-radius: 0;
     border: 0;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+
+  .demo-stop-button,
+  .pantry-toggle-option,
+  .swap-action-button,
+  .platform-price-chip,
+  .demo-secondary-cta,
+  .primary-cta,
+  .pantry-ingredient-card,
+  .swap-card {
+    transition-duration: 0ms;
+  }
+
+  .platform-price-chip.is-cheapest:not(.is-selected) .platform-price-badge.is-cheapest {
+    animation: none;
   }
 }

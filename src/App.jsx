@@ -5,7 +5,7 @@ import { generateMealPlan } from "./api/generateMeal";
 import { AppTopBar } from "./components/AppTopBar";
 import { BottomNav } from "./components/BottomNav";
 import { Toast } from "./components/Toast";
-import { platforms } from "./data/constants";
+import { demoModeEnabled, platforms } from "./data/constants";
 import { fallbackMealData } from "./data/fallbackMeal";
 import { MealPlanScreen } from "./screens/MealPlanScreen";
 import { OrderConfirmScreen } from "./screens/OrderConfirmScreen";
@@ -35,6 +35,61 @@ const INITIAL_ORDER_LIFECYCLE_STATE = {
   isPlacingOrder: false,
   isOrderComplete: false,
   isConfettiVisible: false,
+};
+const PRESENTATION_BASE_STEP_MS = 5000;
+const ORDER_PLACEMENT_LOADING_MS = 1000;
+const ORDER_PLACEMENT_CONFETTI_MS = 3000;
+const PRESENTATION_SCREEN_4_BUFFER_MS = 1200;
+const PRESENTATION_SCREEN_4_STEP_MS = Math.max(
+  PRESENTATION_BASE_STEP_MS,
+  ORDER_PLACEMENT_LOADING_MS +
+  ORDER_PLACEMENT_CONFETTI_MS +
+  PRESENTATION_SCREEN_4_BUFFER_MS,
+);
+const PRESENTATION_PLACE_ORDER_DELAY_MS = 420;
+const INITIAL_PRESENTATION_MODE_STATE = {
+  isActive: false,
+  stepIndex: 0,
+  startedAt: 0,
+  lastStopReason: "idle",
+};
+const PRESENTATION_STEP_SEQUENCE = [
+  {
+    key: "screen-1",
+    screen: "meal-plan",
+    delayMs: PRESENTATION_BASE_STEP_MS,
+  },
+  {
+    key: "screen-2",
+    screen: "pantry-check",
+    delayMs: PRESENTATION_BASE_STEP_MS,
+  },
+  {
+    key: "screen-3",
+    screen: "price-compare",
+    delayMs: PRESENTATION_BASE_STEP_MS,
+  },
+  {
+    key: "screen-4",
+    screen: "order-confirm",
+    delayMs: PRESENTATION_SCREEN_4_STEP_MS,
+  },
+];
+const PRESENTATION_STEP_ANNOTATIONS = {
+  "screen-1":
+    "Start with today's AI meal plan, then move straight into a pantry check to close the intent-to-action gap.",
+  "screen-2":
+    "Pantry gap check: we mark what's already at home so only truly missing ingredients go into the cart.",
+  "screen-3":
+    "Price intelligence: compare live platform totals and apply the smart swap to save money without losing nutrition.",
+  "screen-4":
+    "Confirmation payoff: place the order, celebrate, and let Ria auto-log the meal progress for the user.",
+};
+const PRESENTATION_STEP_TITLES = {
+  "screen-1": "Meal Plan",
+  "screen-2": "Pantry Check",
+  "screen-3": "Price Compare",
+  "screen-4": "Order Confirm",
 };
 
 const screenTransitionVariants = {
@@ -260,7 +315,162 @@ function normalizeConfirmedLineItems(lineItems) {
   }, []);
 }
 
+function createPresentationCartSummary({
+  ingredients,
+  buyIngredientIds,
+  selectedPlatformsByIngredientId,
+  swapAcceptanceByIngredientId,
+}) {
+  const safeIngredients = Array.isArray(ingredients) ? ingredients : [];
+  const safeBuyIngredientIds = Array.isArray(buyIngredientIds)
+    ? buyIngredientIds
+    : [];
+
+  const ingredientMap = safeIngredients.reduce((nextMap, ingredient) => {
+    const ingredientId = ingredient?.id;
+
+    if (ingredientId === undefined || ingredientId === null) {
+      return nextMap;
+    }
+
+    nextMap[String(ingredientId)] = ingredient;
+    return nextMap;
+  }, {});
+
+  const lineItems = safeBuyIngredientIds.reduce((nextLineItems, ingredientId) => {
+    const key = String(ingredientId);
+    const ingredient = ingredientMap[key];
+
+    if (!ingredient) {
+      return nextLineItems;
+    }
+
+    const swap = ingredient?.swap;
+    const isSwapAccepted = Boolean(swapAcceptanceByIngredientId?.[key]);
+    const canApplySwap = isSwapAccepted && hasValidSwapData(swap);
+    const resolvedName = canApplySwap ? swap?.name : ingredient?.name;
+    const resolvedQty = canApplySwap ? swap?.qty : ingredient?.qty;
+    const normalizedPlatformPrices = normalizePlatformPrices(
+      canApplySwap ? swap?.prices : ingredient?.prices,
+    );
+    const selectedPlatform = isValidPlatformSelection(
+      selectedPlatformsByIngredientId?.[key],
+      normalizedPlatformPrices,
+    )
+      ? selectedPlatformsByIngredientId[key]
+      : getCheapestPlatform(normalizedPlatformPrices);
+    const selectedPrice = normalizedPlatformPrices?.[selectedPlatform];
+    const safeSelectedPrice =
+      Number.isFinite(selectedPrice) && selectedPrice >= 0 ? selectedPrice : 0;
+
+    nextLineItems.push({
+      ingredientId: key,
+      ingredientName:
+        typeof resolvedName === "string" && resolvedName.trim().length > 0
+          ? resolvedName
+          : "Ingredient",
+      ingredientQty:
+        typeof resolvedQty === "string" && resolvedQty.trim().length > 0
+          ? resolvedQty
+          : "Qty not available",
+      originalIngredientName:
+        typeof ingredient?.name === "string" && ingredient.name.trim().length > 0
+          ? ingredient.name
+          : "Ingredient",
+      originalIngredientQty:
+        typeof ingredient?.qty === "string" && ingredient.qty.trim().length > 0
+          ? ingredient.qty
+          : "Qty not available",
+      selectedPlatform,
+      selectedPrice: safeSelectedPrice,
+      platformPrices: normalizedPlatformPrices,
+      isSwapApplied: canApplySwap,
+      swapSavings:
+        canApplySwap && Number.isFinite(swap?.savings) && swap.savings > 0
+          ? swap.savings
+          : 0,
+      swap: hasValidSwapData(swap)
+        ? {
+          name: swap.name,
+          qty: swap.qty,
+          prices: normalizePlatformPrices(swap.prices),
+          savings:
+            Number.isFinite(swap.savings) && swap.savings > 0
+              ? swap.savings
+              : 0,
+        }
+        : null,
+    });
+
+    return nextLineItems;
+  }, []);
+
+  const cartTotal = lineItems.reduce(
+    (runningTotal, lineItem) => runningTotal + lineItem.selectedPrice,
+    0,
+  );
+  const totalSavings = lineItems.reduce((runningSavings, lineItem) => {
+    if (!lineItem.isSwapApplied || !Number.isFinite(lineItem.swapSavings)) {
+      return runningSavings;
+    }
+
+    return runningSavings + Math.max(lineItem.swapSavings, 0);
+  }, 0);
+
+  const selectedPlatformSnapshot = lineItems.reduce(
+    (platformSelections, lineItem) => {
+      platformSelections[lineItem.ingredientId] = lineItem.selectedPlatform;
+      return platformSelections;
+    },
+    {},
+  );
+
+  const swapAcceptanceSnapshot = lineItems.reduce((swapSelections, lineItem) => {
+    swapSelections[lineItem.ingredientId] = Boolean(lineItem.isSwapApplied);
+    return swapSelections;
+  }, {});
+
+  return {
+    cartTotal,
+    totalSavings,
+    itemCount: lineItems.length,
+    selectedPlatformsByIngredientId: selectedPlatformSnapshot,
+    swapAcceptanceByIngredientId: swapAcceptanceSnapshot,
+    lineItems,
+  };
+}
+
+function isPresentationInteraction(options) {
+  return options?.source === "presentation";
+}
+
+function getPresentationStopMessage(stopReason) {
+  if (stopReason === "cancelled") {
+    return "Presentation mode stopped.";
+  }
+
+  if (stopReason === "manual-interaction") {
+    return "Presentation mode stopped after manual interaction.";
+  }
+
+  if (stopReason === "completed") {
+    return "Presentation mode finished successfully.";
+  }
+
+  if (stopReason === "no-items") {
+    return "Presentation mode stopped because no buyable items were available.";
+  }
+
+  if (stopReason === "handler-missing") {
+    return "Presentation mode stopped because required actions were unavailable.";
+  }
+
+  return "Presentation mode ended.";
+}
+
 function App() {
+  const isDemoModeEnabled = demoModeEnabled;
+
   const [mealData, setMealData] = useState(() => fallbackMealData);
   const [currentScreen, setCurrentScreen] = useState("meal-plan");
   const [transitionDirection, setTransitionDirection] = useState(1);
@@ -278,8 +488,15 @@ function App() {
   const [isGenerating, setIsGenerating] = useState(false);
   const [activeQuickPick, setActiveQuickPick] = useState("");
   const [toastMessage, setToastMessage] = useState("");
+  const [presentationModeState, setPresentationModeState] = useState(() => ({
+    ...INITIAL_PRESENTATION_MODE_STATE,
+  }));
+  const [presentationLiveMessage, setPresentationLiveMessage] = useState("");
   const latestRequestRef = useRef(0);
   const orderLifecycleTimeoutIdsRef = useRef([]);
+  const presentationTimeoutIdsRef = useRef([]);
+  const presentationExecutedStepRef = useRef(-1);
+  const presentationActionHandlersRef = useRef(null);
 
   const clearOrderLifecycleTimers = useCallback(() => {
     orderLifecycleTimeoutIdsRef.current.forEach((timeoutId) => {
@@ -288,6 +505,37 @@ function App() {
 
     orderLifecycleTimeoutIdsRef.current = [];
   }, []);
+
+  const clearPresentationTimers = useCallback(() => {
+    presentationTimeoutIdsRef.current.forEach((timeoutId) => {
+      window.clearTimeout(timeoutId);
+    });
+
+    presentationTimeoutIdsRef.current = [];
+  }, []);
+
+  const stopPresentationMode = useCallback(
+    (reason = "manual-interaction") => {
+      clearPresentationTimers();
+      presentationExecutedStepRef.current = -1;
+
+      setPresentationModeState((previousState) => {
+        if (!previousState.isActive) {
+          return previousState;
+        }
+
+        return {
+          ...INITIAL_PRESENTATION_MODE_STATE,
+          lastStopReason: reason,
+        };
+      });
+    },
+    [clearPresentationTimers],
+  );
+
+  function cancelPresentationMode() {
+    stopPresentationMode("cancelled");
+  }
 
   const ingredientPricesById = useMemo(
     () => createIngredientPricesById(mealData.ingredients),
@@ -311,8 +559,9 @@ function App() {
   useEffect(() => {
     return () => {
       clearOrderLifecycleTimers();
+      clearPresentationTimers();
     };
-  }, [clearOrderLifecycleTimers]);
+  }, [clearOrderLifecycleTimers, clearPresentationTimers]);
 
   useEffect(() => {
     if (currentScreen === "order-confirm") {
@@ -385,6 +634,7 @@ function App() {
   }, [toastMessage]);
 
   async function handleQuickPick(label) {
+    stopPresentationMode("manual-interaction");
     setActiveQuickPick(label);
 
     if (IS_FALLBACK_ONLY_MODE) {
@@ -415,7 +665,11 @@ function App() {
     }
   }
 
-  function navigateToScreen(nextScreen) {
+  function navigateToScreen(nextScreen, options = {}) {
+    if (!isPresentationInteraction(options)) {
+      stopPresentationMode("manual-interaction");
+    }
+
     const currentOrder = SCREEN_ORDER[currentScreen] ?? 0;
     const nextOrder = SCREEN_ORDER[nextScreen] ?? currentOrder;
     const nextDirection = nextOrder > currentOrder ? 1 : -1;
@@ -424,16 +678,16 @@ function App() {
     setCurrentScreen(nextScreen);
   }
 
-  function toPantryCheck() {
-    navigateToScreen("pantry-check");
+  function toPantryCheck(options = {}) {
+    navigateToScreen("pantry-check", options);
   }
 
-  function toPriceCompare() {
-    navigateToScreen("price-compare");
+  function toPriceCompare(options = {}) {
+    navigateToScreen("price-compare", options);
   }
 
-  function toMealPlan() {
-    navigateToScreen("meal-plan");
+  function toMealPlan(options = {}) {
+    navigateToScreen("meal-plan", options);
   }
 
   function resetDownstreamFlowState() {
@@ -450,11 +704,15 @@ function App() {
     toMealPlan();
   }
 
-  function toOrderConfirm() {
-    navigateToScreen("order-confirm");
+  function toOrderConfirm(options = {}) {
+    navigateToScreen("order-confirm", options);
   }
 
-  function handlePantryToggle(ingredientId, isInPantry) {
+  function handlePantryToggle(ingredientId, isInPantry, options = {}) {
+    if (!isPresentationInteraction(options)) {
+      stopPresentationMode("manual-interaction");
+    }
+
     if (ingredientId === undefined || ingredientId === null) {
       return;
     }
@@ -467,11 +725,19 @@ function App() {
     }));
   }
 
-  function handleComparePrices() {
-    toPriceCompare();
+  function handleComparePrices(options = {}) {
+    if (!isPresentationInteraction(options)) {
+      stopPresentationMode("manual-interaction");
+    }
+
+    toPriceCompare(options);
   }
 
-  function handlePlatformSelection(ingredientId, platform) {
+  function handlePlatformSelection(ingredientId, platform, options = {}) {
+    if (!isPresentationInteraction(options)) {
+      stopPresentationMode("manual-interaction");
+    }
+
     if (ingredientId === undefined || ingredientId === null) {
       return;
     }
@@ -489,7 +755,11 @@ function App() {
     }));
   }
 
-  function handleSwapDecision(ingredientId, isAccepted) {
+  function handleSwapDecision(ingredientId, isAccepted, options = {}) {
+    if (!isPresentationInteraction(options)) {
+      stopPresentationMode("manual-interaction");
+    }
+
     if (ingredientId === undefined || ingredientId === null) {
       return;
     }
@@ -522,7 +792,11 @@ function App() {
     }));
   }
 
-  function handleConfirmCart(summary) {
+  function handleConfirmCart(summary, options = {}) {
+    if (!isPresentationInteraction(options)) {
+      stopPresentationMode("manual-interaction");
+    }
+
     clearOrderLifecycleTimers();
 
     const normalizedLineItems = normalizeConfirmedLineItems(summary?.lineItems);
@@ -610,10 +884,14 @@ function App() {
 
     setOrderLifecycleState({ ...INITIAL_ORDER_LIFECYCLE_STATE });
 
-    toOrderConfirm();
+    toOrderConfirm(options);
   }
 
-  function handlePlaceOrder() {
+  function handlePlaceOrder(_recommendedPlatform, options = {}) {
+    if (!isPresentationInteraction(options)) {
+      stopPresentationMode("manual-interaction");
+    }
+
     if (currentScreen !== "order-confirm") {
       return;
     }
@@ -655,6 +933,273 @@ function App() {
     orderLifecycleTimeoutIdsRef.current.push(loadingTimeoutId);
   }
 
+  function startPresentationMode() {
+    if (!isDemoModeEnabled) {
+      setToastMessage("Demo mode is disabled.");
+      return;
+    }
+
+    clearPresentationTimers();
+    presentationExecutedStepRef.current = -1;
+
+    resetDownstreamFlowState();
+    navigateToScreen("meal-plan", { source: "presentation" });
+
+    setPresentationModeState({
+      isActive: true,
+      stepIndex: 0,
+      startedAt: Date.now(),
+      lastStopReason: "running",
+    });
+  }
+
+  presentationActionHandlersRef.current = {
+    toMealPlan,
+    toPantryCheck,
+    toPriceCompare,
+    handleSwapDecision,
+    handleConfirmCart,
+    handlePlaceOrder,
+  };
+
+  const presentationCartSummary = useMemo(
+    () =>
+      createPresentationCartSummary({
+        ingredients: mealData.ingredients,
+        buyIngredientIds,
+        selectedPlatformsByIngredientId,
+        swapAcceptanceByIngredientId,
+      }),
+    [
+      mealData.ingredients,
+      buyIngredientIds,
+      selectedPlatformsByIngredientId,
+      swapAcceptanceByIngredientId,
+    ],
+  );
+
+  const presentationSwapCandidateId = useMemo(() => {
+    if (!Array.isArray(mealData.ingredients) || buyIngredientIds.length === 0) {
+      return null;
+    }
+
+    const buyIngredientIdSet = new Set(buyIngredientIds.map((id) => String(id)));
+
+    const swapCandidate = mealData.ingredients.find((ingredient) => {
+      const ingredientId = ingredient?.id;
+
+      if (ingredientId === undefined || ingredientId === null) {
+        return false;
+      }
+
+      const key = String(ingredientId);
+
+      if (!buyIngredientIdSet.has(key)) {
+        return false;
+      }
+
+      return hasValidSwapData(ingredient?.swap);
+    });
+
+    if (!swapCandidate || swapCandidate.id === undefined || swapCandidate.id === null) {
+      return null;
+    }
+
+    return String(swapCandidate.id);
+  }, [buyIngredientIds, mealData.ingredients]);
+
+  const activePresentationStepMeta = useMemo(() => {
+    if (!isDemoModeEnabled) {
+      return null;
+    }
+
+    if (!presentationModeState.isActive) {
+      return null;
+    }
+
+    const normalizedStepIndex = Math.min(
+      Math.max(presentationModeState.stepIndex, 0),
+      PRESENTATION_STEP_SEQUENCE.length - 1,
+    );
+    const activeStep = PRESENTATION_STEP_SEQUENCE[normalizedStepIndex];
+
+    if (!activeStep) {
+      return null;
+    }
+
+    const stepLabel = PRESENTATION_STEP_TITLES[activeStep.key] ?? "Demo";
+
+    return {
+      annotation:
+        PRESENTATION_STEP_ANNOTATIONS[activeStep.key] ??
+        "Presentation mode is running.",
+      statusLabel: `Presentation Mode Active · Step ${normalizedStepIndex + 1} of ${PRESENTATION_STEP_SEQUENCE.length}: ${stepLabel}`,
+    };
+  }, [
+    isDemoModeEnabled,
+    presentationModeState.isActive,
+    presentationModeState.stepIndex,
+  ]);
+
+  useEffect(() => {
+    if (!isDemoModeEnabled) {
+      return;
+    }
+
+    if (presentationModeState.isActive) {
+      if (!activePresentationStepMeta) {
+        return;
+      }
+
+      setPresentationLiveMessage(
+        `${activePresentationStepMeta.statusLabel}. ${activePresentationStepMeta.annotation}`,
+      );
+      return;
+    }
+
+    if (presentationModeState.lastStopReason !== "idle") {
+      setPresentationLiveMessage(
+        getPresentationStopMessage(presentationModeState.lastStopReason),
+      );
+    }
+  }, [
+    isDemoModeEnabled,
+    activePresentationStepMeta,
+    presentationModeState.isActive,
+    presentationModeState.lastStopReason,
+  ]);
+
+  useEffect(() => {
+    if (isDemoModeEnabled || !presentationModeState.isActive) {
+      return;
+    }
+
+    stopPresentationMode("cancelled");
+    setToastMessage("Demo mode is disabled.");
+  }, [isDemoModeEnabled, presentationModeState.isActive, stopPresentationMode]);
+
+  useEffect(() => {
+    if (!isDemoModeEnabled) {
+      return;
+    }
+
+    if (!presentationModeState.isActive) {
+      return;
+    }
+
+    const stepIndex = presentationModeState.stepIndex;
+
+    if (presentationExecutedStepRef.current === stepIndex) {
+      return;
+    }
+
+    const presentationStep = PRESENTATION_STEP_SEQUENCE[stepIndex];
+
+    if (!presentationStep) {
+      stopPresentationMode("completed");
+      return;
+    }
+
+    presentationExecutedStepRef.current = stepIndex;
+
+    const actionHandlers = presentationActionHandlersRef.current;
+
+    if (!actionHandlers) {
+      setToastMessage("Presentation action unavailable. Demo stopped.");
+      stopPresentationMode("handler-missing");
+      return;
+    }
+
+    if (presentationStep.screen === "meal-plan") {
+      actionHandlers.toMealPlan({ source: "presentation" });
+    }
+
+    if (presentationStep.screen === "pantry-check") {
+      actionHandlers.toPantryCheck({ source: "presentation" });
+    }
+
+    if (presentationStep.screen === "price-compare") {
+      actionHandlers.toPriceCompare({ source: "presentation" });
+
+      if (presentationCartSummary.itemCount <= 0) {
+        setToastMessage("No items to buy. Demo cancelled.");
+        stopPresentationMode("no-items");
+        return;
+      }
+
+      if (presentationSwapCandidateId) {
+        if (typeof actionHandlers.handleSwapDecision !== "function") {
+          setToastMessage("Presentation action unavailable. Demo stopped.");
+          stopPresentationMode("handler-missing");
+          return;
+        }
+
+        actionHandlers.handleSwapDecision(presentationSwapCandidateId, true, {
+          source: "presentation",
+        });
+      }
+    }
+
+    if (presentationStep.screen === "order-confirm") {
+      if (presentationCartSummary.itemCount <= 0) {
+        setToastMessage("No items to buy. Demo cancelled.");
+        stopPresentationMode("no-items");
+        return;
+      }
+
+      if (typeof actionHandlers.handleConfirmCart !== "function") {
+        setToastMessage("Presentation action unavailable. Demo stopped.");
+        stopPresentationMode("handler-missing");
+        return;
+      }
+
+      actionHandlers.handleConfirmCart(presentationCartSummary, {
+        source: "presentation",
+      });
+
+      const placeOrderTimeoutId = window.setTimeout(() => {
+        const latestActionHandlers = presentationActionHandlersRef.current;
+
+        if (
+          !latestActionHandlers ||
+          typeof latestActionHandlers.handlePlaceOrder !== "function"
+        ) {
+          setToastMessage("Presentation action unavailable. Demo stopped.");
+          stopPresentationMode("handler-missing");
+          return;
+        }
+
+        latestActionHandlers.handlePlaceOrder(undefined, {
+          source: "presentation",
+        });
+      }, PRESENTATION_PLACE_ORDER_DELAY_MS);
+
+      presentationTimeoutIdsRef.current.push(placeOrderTimeoutId);
+    }
+
+    const nextStepTimeoutId = window.setTimeout(() => {
+      setPresentationModeState((previousState) => {
+        if (!previousState.isActive) {
+          return previousState;
+        }
+
+        return {
+          ...previousState,
+          stepIndex: previousState.stepIndex + 1,
+        };
+      });
+    }, presentationStep.delayMs);
+
+    presentationTimeoutIdsRef.current.push(nextStepTimeoutId);
+  }, [
+    isDemoModeEnabled,
+    presentationModeState.isActive,
+    presentationModeState.stepIndex,
+    presentationCartSummary,
+    presentationSwapCandidateId,
+    stopPresentationMode,
+  ]);
+
   const appTokenStyles = {
     "--mobile-max-width": `${theme.layout.mobileMaxWidth}px`,
     "--brand-green": theme.colors.primaryGreen,
@@ -668,6 +1213,42 @@ function App() {
     <div className="app-shell" style={appTokenStyles}>
       <div className="mobile-frame">
         <AppTopBar userName="Ananya" />
+        <div
+          className="demo-live-region"
+          role="status"
+          aria-live="polite"
+          aria-atomic="true"
+        >
+          {presentationLiveMessage}
+        </div>
+        {isDemoModeEnabled && presentationModeState.isActive && activePresentationStepMeta ? (
+          <Motion.section
+            className="demo-annotation-banner"
+            initial={{ opacity: 0, y: -8 }}
+            animate={{ opacity: 1, y: 0 }}
+            exit={{ opacity: 0, y: -8 }}
+            transition={{ duration: 0.2, ease: [0.22, 1, 0.36, 1] }}
+            aria-label="Demo narration"
+          >
+            <div className="demo-annotation-copy-wrap">
+              <p className="demo-annotation-status">
+                {activePresentationStepMeta.statusLabel}
+              </p>
+              <p className="demo-annotation-copy">
+                {activePresentationStepMeta.annotation}
+              </p>
+            </div>
+
+            <button
+              type="button"
+              className="demo-stop-button"
+              onClick={cancelPresentationMode}
+              aria-label="Stop presentation mode"
+            >
+              Stop Demo
+            </button>
+          </Motion.section>
+        ) : null}
         <main className="app-main">
           <AnimatePresence
             initial={false}
@@ -690,6 +1271,13 @@ function App() {
                   activeQuickPick={activeQuickPick}
                   isGenerating={isGenerating}
                   isFallbackOnlyMode={IS_FALLBACK_ONLY_MODE}
+                  isDemoModeEnabled={isDemoModeEnabled}
+                  isPresentationModeActive={presentationModeState.isActive}
+                  presentationStatusLabel={
+                    activePresentationStepMeta?.statusLabel ?? ""
+                  }
+                  onStartPresentationMode={startPresentationMode}
+                  onCancelPresentationMode={cancelPresentationMode}
                   onQuickPick={handleQuickPick}
                   onPrimaryCtaClick={toPantryCheck}
                 />
@@ -735,6 +1323,13 @@ function App() {
                   activeQuickPick={activeQuickPick}
                   isGenerating={isGenerating}
                   isFallbackOnlyMode={IS_FALLBACK_ONLY_MODE}
+                  isDemoModeEnabled={isDemoModeEnabled}
+                  isPresentationModeActive={presentationModeState.isActive}
+                  presentationStatusLabel={
+                    activePresentationStepMeta?.statusLabel ?? ""
+                  }
+                  onStartPresentationMode={startPresentationMode}
+                  onCancelPresentationMode={cancelPresentationMode}
                   onQuickPick={handleQuickPick}
                   onPrimaryCtaClick={toPantryCheck}
                 />

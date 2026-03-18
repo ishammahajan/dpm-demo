@@ -10,8 +10,13 @@ export function MealPlanScreen({
   activeQuickPick = "",
   isGenerating = false,
   isFallbackOnlyMode = false,
-  onQuickPick = () => {},
-  onPrimaryCtaClick = () => {},
+  isDemoModeEnabled = true,
+  isPresentationModeActive = false,
+  presentationStatusLabel = "",
+  onStartPresentationMode = () => { },
+  onCancelPresentationMode = () => { },
+  onQuickPick = () => { },
+  onPrimaryCtaClick = () => { },
 }) {
   const safeIngredients = Array.isArray(mealData.ingredients)
     ? mealData.ingredients
@@ -50,6 +55,27 @@ export function MealPlanScreen({
       </div>
 
       <div className="sticky-cta-wrap">
+        {isDemoModeEnabled ? (
+          <div className="meal-demo-control-wrap">
+            <button
+              type="button"
+              className="demo-secondary-cta"
+              onClick={
+                isPresentationModeActive
+                  ? onCancelPresentationMode
+                  : onStartPresentationMode
+              }
+              disabled={isGenerating}
+            >
+              {isPresentationModeActive ? "Stop Demo" : "Start Demo"}
+            </button>
+            <p className="demo-secondary-note">
+              {isPresentationModeActive && presentationStatusLabel
+                ? presentationStatusLabel
+                : "Runs a guided walkthrough without regenerating your meal plan."}
+            </p>
+          </div>
+        ) : null}
         <PrimaryCTA label="Get Ingredients" onClick={onPrimaryCtaClick} />
       </div>
     </section>

@@ -11,3 +11,6 @@ export const platformDisplayNames = {
   zepto: "Zepto",
   swiggy: "Swiggy Instamart",
 };
+
+// Toggle this during demos/dev to enable or disable presentation mode UI and autoplay.
+export const demoModeEnabled = false;
