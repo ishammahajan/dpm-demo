@@ -1,4 +1,4 @@
-import { CalendarDays, Leaf } from "lucide-react";
+import { CalendarDays } from "lucide-react";
 import { getDisplayDate } from "../styles/theme";
 
 export function AppTopBar({
@@ -11,11 +11,11 @@ export function AppTopBar({
   return (
     <header className="app-top-bar">
       <div className="brand-block">
-        <span className="brand-icon-wrap" aria-hidden="true">
-          <Leaf size={18} />
+        <span className="brand-icon-wrap">
+          <img src="/healthify-logo.jpeg" alt="Healthify logo" className="brand-logo" />
         </span>
         <div>
-          <p className="brand-name">HealthifyMe</p>
+          <p className="brand-name">Healthify</p>
           <p className="brand-subtitle">Recipe to Doorstep</p>
         </div>
       </div>
