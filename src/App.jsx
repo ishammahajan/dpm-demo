@@ -1,13 +1,15 @@
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import { AnimatePresence, motion as Motion } from 'motion/react'
 import { OPENROUTER_API_KEY } from './api/config'
 import { generateMealPlan } from './api/generateMeal'
 import { AppTopBar } from './components/AppTopBar'
 import { BottomNav } from './components/BottomNav'
 import { Toast } from './components/Toast'
+import { platforms } from './data/constants'
 import { fallbackMealData } from './data/fallbackMeal'
 import { MealPlanScreen } from './screens/MealPlanScreen'
 import { PantryCheckScreen } from './screens/PantryCheckScreen'
+import { PriceCompareScreen } from './screens/PriceCompareScreen'
 import { theme } from './styles/theme'
 
 const QUICK_PICKER_OPTIONS = [
@@ -22,11 +24,10 @@ const IS_FALLBACK_ONLY_MODE = OPENROUTER_API_KEY.trim().length === 0
 const FALLBACK_MODE_MESSAGE =
   'Fallback demo mode active. Add VITE_OPENROUTER_KEY to regenerate plans.'
 const GENERATION_FAILURE_MESSAGE = "Couldn't generate - using current plan"
-const COMPARE_PRICES_PLACEHOLDER_MESSAGE =
-  'Compare prices is coming in Phase 3.'
 const SCREEN_ORDER = {
   'meal-plan': 0,
   'pantry-check': 1,
+  'price-compare': 2,
 }
 
 const screenTransitionVariants = {
@@ -67,6 +68,95 @@ function createPantrySelections(ingredients) {
   }, {})
 }
 
+function deriveBuyIngredientIds(ingredients, pantrySelections) {
+  if (!Array.isArray(ingredients)) {
+    return []
+  }
+
+  const seenIds = new Set()
+
+  return ingredients.reduce((buyIngredientIds, ingredient) => {
+    const ingredientId = ingredient?.id
+
+    if (ingredientId === undefined || ingredientId === null) {
+      return buyIngredientIds
+    }
+
+    const key = String(ingredientId)
+
+    if (seenIds.has(key)) {
+      return buyIngredientIds
+    }
+
+    seenIds.add(key)
+
+    const isInPantry = Object.hasOwn(pantrySelections, key)
+      ? Boolean(pantrySelections[key])
+      : Boolean(ingredient?.inPantry)
+
+    if (!isInPantry) {
+      buyIngredientIds.push(key)
+    }
+
+    return buyIngredientIds
+  }, [])
+}
+
+function createIngredientPricesById(ingredients) {
+  if (!Array.isArray(ingredients)) {
+    return {}
+  }
+
+  return ingredients.reduce((pricesById, ingredient) => {
+    const ingredientId = ingredient?.id
+
+    if (ingredientId === undefined || ingredientId === null) {
+      return pricesById
+    }
+
+    const key = String(ingredientId)
+    const prices = ingredient?.prices
+
+    pricesById[key] = prices && typeof prices === 'object' ? prices : {}
+    return pricesById
+  }, {})
+}
+
+function getCheapestPlatform(prices) {
+  const defaultPlatform = platforms[0] ?? 'blinkit'
+
+  const cheapestPlatform = platforms.reduce(
+    (currentCheapestPlatform, platform) => {
+      const currentPrice = prices?.[platform]
+
+      if (!Number.isFinite(currentPrice) || currentPrice < 0) {
+        return currentCheapestPlatform
+      }
+
+      if (
+        currentCheapestPlatform === null ||
+        currentPrice < currentCheapestPlatform.price
+      ) {
+        return { platform, price: currentPrice }
+      }
+
+      return currentCheapestPlatform
+    },
+    null
+  )
+
+  return cheapestPlatform?.platform ?? defaultPlatform
+}
+
+function isValidPlatformSelection(platform, prices) {
+  if (typeof platform !== 'string') {
+    return false
+  }
+
+  const selectedPrice = prices?.[platform]
+  return Number.isFinite(selectedPrice) && selectedPrice >= 0
+}
+
 function App() {
   const [mealData, setMealData] = useState(() => fallbackMealData)
   const [currentScreen, setCurrentScreen] = useState('meal-plan')
@@ -74,14 +164,57 @@ function App() {
   const [pantrySelections, setPantrySelections] = useState(() =>
     createPantrySelections(fallbackMealData.ingredients)
   )
+  const [selectedPlatformsByIngredientId, setSelectedPlatformsByIngredientId] =
+    useState({})
+  const [swapAcceptanceByIngredientId, setSwapAcceptanceByIngredientId] =
+    useState({})
   const [isGenerating, setIsGenerating] = useState(false)
   const [activeQuickPick, setActiveQuickPick] = useState('')
   const [toastMessage, setToastMessage] = useState('')
   const latestRequestRef = useRef(0)
 
+  const ingredientPricesById = useMemo(
+    () => createIngredientPricesById(mealData.ingredients),
+    [mealData.ingredients]
+  )
+
+  const buyIngredientIds = useMemo(
+    () => deriveBuyIngredientIds(mealData.ingredients, pantrySelections),
+    [mealData.ingredients, pantrySelections]
+  )
+
   useEffect(() => {
     setPantrySelections(createPantrySelections(mealData.ingredients))
+    setSelectedPlatformsByIngredientId({})
+    setSwapAcceptanceByIngredientId({})
   }, [mealData.ingredients])
+
+  useEffect(() => {
+    setSelectedPlatformsByIngredientId((previousSelections) => {
+      const nextSelections = {}
+
+      buyIngredientIds.forEach((ingredientId) => {
+        const previousPlatform = previousSelections[ingredientId]
+        const prices = ingredientPricesById[ingredientId]
+
+        nextSelections[ingredientId] = isValidPlatformSelection(previousPlatform, prices)
+          ? previousPlatform
+          : getCheapestPlatform(prices)
+      })
+
+      return nextSelections
+    })
+
+    setSwapAcceptanceByIngredientId((previousSelections) => {
+      const nextSelections = {}
+
+      buyIngredientIds.forEach((ingredientId) => {
+        nextSelections[ingredientId] = Boolean(previousSelections[ingredientId])
+      })
+
+      return nextSelections
+    })
+  }, [buyIngredientIds, ingredientPricesById])
 
   useEffect(() => {
     if (!toastMessage) {
@@ -141,6 +274,10 @@ function App() {
     navigateToScreen('pantry-check')
   }
 
+  function toPriceCompare() {
+    navigateToScreen('price-compare')
+  }
+
   function toMealPlan() {
     navigateToScreen('meal-plan')
   }
@@ -159,7 +296,7 @@ function App() {
   }
 
   function handleComparePrices() {
-    setToastMessage(COMPARE_PRICES_PLACEHOLDER_MESSAGE)
+    toPriceCompare()
   }
 
   const appTokenStyles = {
@@ -196,13 +333,31 @@ function App() {
                   onQuickPick={handleQuickPick}
                   onPrimaryCtaClick={toPantryCheck}
                 />
-              ) : (
+              ) : currentScreen === 'pantry-check' ? (
                 <PantryCheckScreen
                   mealData={mealData}
                   pantrySelections={pantrySelections}
                   onPantryToggle={handlePantryToggle}
                   onBack={toMealPlan}
                   onComparePrices={handleComparePrices}
+                />
+              ) : currentScreen === 'price-compare' ? (
+                <PriceCompareScreen
+                  mealData={mealData}
+                  buyIngredientIds={buyIngredientIds}
+                  selectedPlatformsByIngredientId={selectedPlatformsByIngredientId}
+                  swapAcceptanceByIngredientId={swapAcceptanceByIngredientId}
+                  onBack={toPantryCheck}
+                />
+              ) : (
+                <MealPlanScreen
+                  mealData={mealData}
+                  quickPickerOptions={QUICK_PICKER_OPTIONS}
+                  activeQuickPick={activeQuickPick}
+                  isGenerating={isGenerating}
+                  isFallbackOnlyMode={IS_FALLBACK_ONLY_MODE}
+                  onQuickPick={handleQuickPick}
+                  onPrimaryCtaClick={toPantryCheck}
                 />
               )}
             </Motion.div>
