@@ -3,6 +3,7 @@
 Implemented full Screen 1 behavior with fallback-first rendering, meal-type quick-picker regeneration, scoped loading state, graceful failure toast, interactive ingredient preview, and sticky CTA. The implementation remains strictly within Screen 1 scope and keeps all meal content data-driven from app state.
 
 **Files created/changed:**
+
 - src/App.jsx
 - src/screens/MealPlanScreen.jsx
 - src/components/MealTypePicker.jsx
@@ -13,6 +14,7 @@ Implemented full Screen 1 behavior with fallback-first rendering, meal-type quic
 - src/index.css
 
 **Functions created/changed:**
+
 - App
 - MealPlanScreen
 - MealTypePicker
@@ -23,6 +25,7 @@ Implemented full Screen 1 behavior with fallback-first rendering, meal-type quic
 - handleMealSelection
 
 **Tests created/changed:**
+
 - No automated tests added in this phase.
 - Validation run: `pnpm lint` and `pnpm build`.
 

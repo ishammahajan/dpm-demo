@@ -3,6 +3,7 @@
 Implemented the codex-aligned mobile shell for Screen 1 with shared theme tokens and reusable scaffolds for later phases. The app now renders inside a phone-frame layout with top navigation and bottom navigation chrome, while keeping generation and API behavior out of scope for this phase.
 
 **Files created/changed:**
+
 - src/App.jsx
 - src/main.jsx
 - src/index.css
@@ -14,6 +15,7 @@ Implemented the codex-aligned mobile shell for Screen 1 with shared theme tokens
 - src/components/BottomNav.jsx
 
 **Functions created/changed:**
+
 - App
 - AppTopBar
 - BottomNav
@@ -24,6 +26,7 @@ Implemented the codex-aligned mobile shell for Screen 1 with shared theme tokens
 - getDisplayDate
 
 **Tests created/changed:**
+
 - No automated tests added in this phase.
 - Validation run: `pnpm lint` and `pnpm build`.
 

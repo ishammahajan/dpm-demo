@@ -1,8 +1,8 @@
 @import "tailwindcss";
 
 :root {
-  --font-body: 'Sora', 'Avenir Next', 'Helvetica Neue', sans-serif;
-  --font-heading: 'Space Grotesk', 'Sora', sans-serif;
+  --font-body: "Sora", "Avenir Next", "Helvetica Neue", sans-serif;
+  --font-heading: "Space Grotesk", "Sora", sans-serif;
   --frame-radius: 30px;
   --card-radius: 20px;
   --pill-radius: 999px;
@@ -160,7 +160,11 @@ body {
   flex-direction: column;
   gap: 16px;
   background:
-    radial-gradient(circle at 100% 0%, rgba(45, 181, 68, 0.11) 0%, transparent 42%),
+    radial-gradient(
+      circle at 100% 0%,
+      rgba(45, 181, 68, 0.11) 0%,
+      transparent 42%
+    ),
     linear-gradient(180deg, #f9fbfc 0%, #eef3f7 100%);
 }
 
@@ -257,7 +261,7 @@ body {
   background: #e9f8ec;
 }
 
-.quick-picker-pill[data-generating='true'] {
+.quick-picker-pill[data-generating="true"] {
   border-style: dashed;
 }
 
@@ -512,7 +516,12 @@ body {
   z-index: 3;
   margin: 0 -16px;
   padding: 10px 16px 8px;
-  background: linear-gradient(180deg, rgba(249, 251, 252, 1) 0%, rgba(249, 251, 252, 0.94) 70%, rgba(249, 251, 252, 0) 100%);
+  background: linear-gradient(
+    180deg,
+    rgba(249, 251, 252, 1) 0%,
+    rgba(249, 251, 252, 0.94) 70%,
+    rgba(249, 251, 252, 0) 100%
+  );
 }
 
 .pantry-back-button {
@@ -1054,10 +1063,12 @@ body {
   z-index: 2;
   margin-top: auto;
   padding: 12px 0 calc(12px + env(safe-area-inset-bottom));
-  background: linear-gradient(180deg,
-      rgba(238, 243, 247, 0) 0%,
-      rgba(238, 243, 247, 0.95) 35%,
-      rgba(238, 243, 247, 1) 100%);
+  background: linear-gradient(
+    180deg,
+    rgba(238, 243, 247, 0) 0%,
+    rgba(238, 243, 247, 0.95) 35%,
+    rgba(238, 243, 247, 1) 100%
+  );
 }
 
 .primary-cta {
@@ -1071,7 +1082,9 @@ body {
   background: linear-gradient(140deg, #2db544 0%, #10b981 100%);
   box-shadow: 0 8px 18px rgba(16, 185, 129, 0.26);
   cursor: pointer;
-  transition: transform 160ms ease, box-shadow 160ms ease;
+  transition:
+    transform 160ms ease,
+    box-shadow 160ms ease;
 }
 
 .primary-cta:hover {

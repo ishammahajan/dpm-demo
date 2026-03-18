@@ -3,15 +3,18 @@
 Implemented app-level screen routing and pantry selection state initialization without changing existing Screen 1 meal generation behavior. The app now navigates from Screen 1 to Screen 2 and back, while pantry selections are rehydrated from the active meal whenever meal data changes.
 
 **Files created/changed:**
+
 - src/App.jsx
 - src/screens/PantryCheckScreen.jsx
 
 **Functions created/changed:**
+
 - createPantrySelections
 - App
 - PantryCheckScreen
 
 **Tests created/changed:**
+
 - No automated tests added in this phase.
 - Validation run: `pnpm lint` and `pnpm build`.
 

@@ -11,6 +11,7 @@ This plan implements Codex Phase 3 by introducing a full price comparison screen
 ## Context & Analysis
 
 **Relevant Files:**
+
 - `src/App.jsx`: Currently owns `mealData`, `currentScreen`, and `pantrySelections`; must add Phase 3 navigation and cart/swap state.
 - `src/screens/PantryCheckScreen.jsx`: Already computes buy list and projected budget; must forward selected buy ingredients into Phase 3 flow.
 - `src/screens/PriceCompareScreen.jsx`: New Screen 3 component for itemized platform prices, total, budget projection, and swap UI.
@@ -22,6 +23,7 @@ This plan implements Codex Phase 3 by introducing a full price comparison screen
 - `src/index.css`: Needs styles for Screen 3 layout, platform chips, active/cheapest states, savings badge, and sticky footer.
 
 **Key Functions/Classes:**
+
 - `App` in `src/App.jsx`: Should own cart derivation from pantry choices, per-item platform picks, swap acceptance state, and screen routing.
 - `PantryCheckScreen` in `src/screens/PantryCheckScreen.jsx`: Should trigger transition to Price Compare instead of toast placeholder.
 - `PriceCompareScreen` in `src/screens/PriceCompareScreen.jsx`: Should render buy-only ingredients, selection controls, live totals, and swap behavior.
@@ -29,12 +31,14 @@ This plan implements Codex Phase 3 by introducing a full price comparison screen
 - `RiaBubble` in `src/components/RiaBubble.jsx`: Should render `mealData.riaMessages.swapSuggestion` when a swap candidate exists.
 
 **Patterns & Conventions:**
+
 - Keep app state in `App.jsx` via `useState`; avoid introducing Redux/Zustand/useReducer.
 - Treat `mealData` as source-of-truth payload; avoid hardcoded ingredient names/prices/messages in UI components.
 - Continue using `motion/react` animation primitives and existing CSS class architecture.
 - Keep fallback-first behavior unchanged; Phase 3 must work with fallback and generated meal data.
 
 **Dependencies:**
+
 - `react` and `react-dom` (v19): app-level state and component rendering.
 - `motion` (v12): transitions and contextual bubble/card entry animation.
 - `lucide-react`: optional icons for price rows and savings indicators.
@@ -47,10 +51,12 @@ This plan implements Codex Phase 3 by introducing a full price comparison screen
 **Objective:** Replace the Phase 2 compare placeholder with real Screen 3 navigation and normalized cart state.
 
 **Files to Modify/Create:**
+
 - `src/App.jsx`: Add `price-compare` screen route and state for selected buy items, selected platforms, and swap decisions.
 - `src/screens/PantryCheckScreen.jsx`: Wire `Compare Prices` CTA to pass current pantry selections into app-level compare flow.
 
 **Steps:**
+
 1. Add `price-compare` to screen ordering and navigation handlers for forward/back transitions.
 2. Derive buy-candidate ingredients from current pantry selections (`Need to buy` items only).
 3. Initialize platform selection per ingredient to cheapest available platform by default.
@@ -59,6 +65,7 @@ This plan implements Codex Phase 3 by introducing a full price comparison screen
 6. Lint and format.
 
 **Acceptance Criteria:**
+
 - [ ] Compare Prices CTA opens a dedicated Screen 3 route instead of a toast.
 - [ ] Buy list includes only ingredients currently marked as need-to-buy in Screen 2.
 - [ ] Each buy ingredient has a default selected platform equal to cheapest price.
@@ -74,11 +81,13 @@ This plan implements Codex Phase 3 by introducing a full price comparison screen
 **Objective:** Render itemized platform pricing with cheapest highlighting and user override controls.
 
 **Files to Modify/Create:**
+
 - `src/screens/PriceCompareScreen.jsx`: New screen with list rendering, back action, total summary, and confirm CTA.
 - `src/components/PlatformPrice.jsx`: New reusable platform selector row or chip-group per ingredient.
 - `src/index.css`: Add styles for comparison cards, active platform state, and cheapest-price indicator.
 
 **Steps:**
+
 1. Build Screen 3 shell with title, back button, and sticky `Confirm Cart` CTA area.
 2. Render one ingredient block per buy item showing name, quantity, and Blinkit/Zepto/Swiggy prices.
 3. Highlight cheapest option visually while also indicating user-selected platform state.
@@ -87,6 +96,7 @@ This plan implements Codex Phase 3 by introducing a full price comparison screen
 6. Lint and format.
 
 **Acceptance Criteria:**
+
 - [ ] Screen 3 lists only buyable ingredients and all three platform prices for each.
 - [ ] Cheapest price is visibly highlighted for every ingredient.
 - [ ] User can override default platform per ingredient.
@@ -102,12 +112,14 @@ This plan implements Codex Phase 3 by introducing a full price comparison screen
 **Objective:** Surface exactly one meal-driven swap suggestion with inline accept/reject and accurate savings impact.
 
 **Files to Modify/Create:**
+
 - `src/components/SwapCard.jsx`: New component with Ria-contextual swap message, nutrition reason, and accept/reject controls.
 - `src/screens/PriceCompareScreen.jsx`: Detect swap-capable ingredient and apply swap state to row rendering and total math.
 - `src/components/RiaBubble.jsx`: Reuse existing component for `mealData.riaMessages.swapSuggestion` near swap card.
 - `src/index.css`: Add swap card, accepted-state, and savings badge styling.
 
 **Steps:**
+
 1. Locate the first buy-item with non-null `swap` data from current meal context.
 2. Render swap suggestion UI with meal-specific Ria message and explicit accept/reject actions.
 3. On accept, replace displayed ingredient data with swap values for pricing and quantity on Screen 3.
@@ -116,6 +128,7 @@ This plan implements Codex Phase 3 by introducing a full price comparison screen
 6. Lint and format.
 
 **Acceptance Criteria:**
+
 - [ ] Swap UI appears only when a valid swap object exists in active meal data.
 - [ ] Ria swap message is sourced from `mealData.riaMessages.swapSuggestion`.
 - [ ] Accepting swap updates displayed ingredient, cart total, and savings badge.
@@ -131,11 +144,13 @@ This plan implements Codex Phase 3 by introducing a full price comparison screen
 **Objective:** Finalize Screen 3 readiness for Phase 4 handoff with accurate projected budget and clean navigation behavior.
 
 **Files to Modify/Create:**
+
 - `src/screens/PriceCompareScreen.jsx`: Add `BudgetBar`, projected spend text, and `Confirm Cart` handler wiring.
 - `src/App.jsx`: Add forward navigation hook to future confirmation step and preserve selected cart state.
 - `src/index.css`: Final spacing, sticky footer overlap, and responsive polish for 430px frame.
 
 **Steps:**
+
 1. Render `BudgetBar` on Screen 3 using `spentSoFar + currentCartTotal` projection.
 2. Add bottom summary section showing total, savings, and `Confirm Cart` CTA.
 3. Wire CTA to next-screen placeholder route/state needed for Phase 4 (without building confirmation screen yet).
@@ -144,6 +159,7 @@ This plan implements Codex Phase 3 by introducing a full price comparison screen
 6. Lint and format.
 
 **Acceptance Criteria:**
+
 - [ ] Budget bar reflects projected spend based on current cart choices.
 - [ ] Confirm Cart CTA is present, styled, and wired for next-phase flow.
 - [ ] Back/forward navigation preserves Screen 3 user choices.

@@ -11,6 +11,7 @@ This plan implements the full Phase 2 Pantry Check experience on top of the comp
 ## Context & Analysis
 
 **Relevant Files:**
+
 - `src/App.jsx`: Current root state owner (`mealData`, generation state, toast); will add screen routing and pantry selection state.
 - `src/screens/MealPlanScreen.jsx`: Existing Screen 1; will receive navigation callback updates only.
 - `src/screens/PantryCheckScreen.jsx`: New Screen 2 implementation for ingredient toggles, summary, budget bar, and Ria bubble.
@@ -21,18 +22,21 @@ This plan implements the full Phase 2 Pantry Check experience on top of the comp
 - `src/index.css`: Existing style system; will add Pantry Check screen, toggle, and transition classes.
 
 **Key Functions/Classes:**
+
 - `App` in `src/App.jsx`: Will manage `currentScreen`, pantry selection state, screen transitions, and navigation handlers.
 - `MealPlanScreen` in `src/screens/MealPlanScreen.jsx`: Will trigger transition from Screen 1 to Screen 2 via `onPrimaryCtaClick`.
 - `BudgetBar` in `src/components/BudgetBar.jsx`: Will render monthly spend context on Screen 2.
 - `RiaBubble` in `src/components/RiaBubble.jsx`: Will surface meal-specific pantry guidance.
 
 **Patterns & Conventions:**
+
 - Keep state management simple with `useState` in `App.jsx`; avoid external state libraries.
 - Maintain data-driven rendering from `mealData` only; do not hardcode meal-specific labels or prices.
 - Preserve fallback-first behavior and non-blocking generation UX from Phase 1.
 - Use existing custom CSS class architecture in `src/index.css` (avoid large styling paradigm shifts).
 
 **Dependencies:**
+
 - `react` and `react-dom` (v19): component state and screen composition.
 - `motion` (v12): use `motion/react` primitives for slide transitions and fade-ins.
 - `lucide-react`: iconography for toggle and navigation affordances.
@@ -44,10 +48,12 @@ This plan implements the full Phase 2 Pantry Check experience on top of the comp
 **Objective:** Introduce multi-screen flow and durable pantry toggle state without breaking Screen 1 behavior.
 
 **Files to Modify/Create:**
+
 - `src/App.jsx`: Add screen routing state, pantry selection state, and handlers.
 - `src/screens/MealPlanScreen.jsx`: Keep UI intact while wiring CTA to navigate to Screen 2.
 
 **Steps:**
+
 1. Add `currentScreen` state in `App.jsx` with Screen 1 default and explicit transition handlers (`toPantryCheck`, `toMealPlan`).
 2. Add pantry ownership state keyed by ingredient id, initialized from `mealData.ingredients` and reset when meal data changes.
 3. Keep existing meal generation and toast behavior unchanged while ensuring new meal generation rehydrates pantry defaults correctly.
@@ -55,6 +61,7 @@ This plan implements the full Phase 2 Pantry Check experience on top of the comp
 5. Lint and format.
 
 **Acceptance Criteria:**
+
 - [ ] `Get Ingredients` from Screen 1 transitions to Screen 2 via app-level screen state.
 - [ ] Returning back from Screen 2 restores Screen 1 with previous meal context intact.
 - [ ] Generating a new meal resets pantry ownership defaults based on new ingredient `inPantry` values.
@@ -70,11 +77,13 @@ This plan implements the full Phase 2 Pantry Check experience on top of the comp
 **Objective:** Implement Screen 2 ingredient checklist with clear pantry/buy toggles and meal-driven content.
 
 **Files to Modify/Create:**
+
 - `src/screens/PantryCheckScreen.jsx`: New screen component for pantry checking.
 - `src/components/IngredientCard.jsx`: New reusable ingredient row component with `Have it`/`Need to buy` toggle.
 - `src/index.css`: Add style rules for pantry rows, toggle buttons, summary container, and screen-specific spacing.
 
 **Steps:**
+
 1. Create `PantryCheckScreen` that renders all ingredients from `mealData.ingredients` with quantity and status.
 2. Add reusable `IngredientCard` with explicit toggle affordance and visual state colors (green for have, red for buy).
 3. Pre-populate each toggle from app-level pantry selection state and support live changes through callbacks.
@@ -82,6 +91,7 @@ This plan implements the full Phase 2 Pantry Check experience on top of the comp
 5. Lint and format.
 
 **Acceptance Criteria:**
+
 - [ ] Screen 2 lists all current meal ingredients and quantities.
 - [ ] Toggle interaction flips each item between pantry-owned and need-to-buy states.
 - [ ] Toggle defaults match the source meal data on first load and after meal regeneration.
@@ -97,12 +107,14 @@ This plan implements the full Phase 2 Pantry Check experience on top of the comp
 **Objective:** Add Phase 2 intelligence layer: buy-count summary, estimated cheapest total, budget framing, and Ria pantry message.
 
 **Files to Modify/Create:**
+
 - `src/screens/PantryCheckScreen.jsx`: Add summary math, budget display, and contextual Ria bubble placement.
 - `src/components/BudgetBar.jsx`: Reuse existing API, adjust defaults only if needed for consistent currency formatting.
 - `src/components/RiaBubble.jsx`: Reuse existing API with meal-specific message text.
 - `src/data/constants.js`: Consume `userBudget` and platform keys for computation.
 
 **Steps:**
+
 1. Compute `ingredientsToBuy` from current pantry selection state rather than original ingredient values.
 2. Calculate estimated buy total using the cheapest available platform price per buy-item.
 3. Render summary text in codex format: count of items to buy plus estimated rupee total.
@@ -111,6 +123,7 @@ This plan implements the full Phase 2 Pantry Check experience on top of the comp
 6. Lint and format.
 
 **Acceptance Criteria:**
+
 - [ ] Summary count and estimated cost always match current toggle state.
 - [ ] Budget bar renders with `₹2,340 / ₹5,000` context from constants.
 - [ ] Ria bubble text is sourced from `mealData.riaMessages.pantryCheck`, not hardcoded.
@@ -126,11 +139,13 @@ This plan implements the full Phase 2 Pantry Check experience on top of the comp
 **Objective:** Add codex-consistent motion between screens and complete Phase 2 stabilization without leaking Phase 3 features.
 
 **Files to Modify/Create:**
+
 - `src/App.jsx`: Wrap screen rendering with `AnimatePresence`-style logic using `motion/react` for slide-left/slide-right navigation.
 - `src/screens/PantryCheckScreen.jsx`: Apply entry animation timing aligned with existing UI pacing.
 - `src/index.css`: Final spacing, sticky footer, and overflow tuning for mobile frame behavior.
 
 **Steps:**
+
 1. Implement directional screen transitions (forward left, backward right) between Screen 1 and Screen 2.
 2. Add fade/slide entrance for the Ria bubble to match codex interaction pattern.
 3. Verify no layout collisions with bottom nav, sticky CTA area, and safe-area insets.
@@ -138,6 +153,7 @@ This plan implements the full Phase 2 Pantry Check experience on top of the comp
 5. Lint and format.
 
 **Acceptance Criteria:**
+
 - [ ] Forward navigation animates as slide-left and back navigation animates as slide-right.
 - [ ] Ria bubble appears with smooth fade/raise animation on Screen 2.
 - [ ] Sticky controls and bottom nav remain usable on mobile-height viewports.

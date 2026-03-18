@@ -4,8 +4,8 @@ import {
   OPENROUTER_API_KEY,
   OPENROUTER_API_URL,
   OPENROUTER_REASONING,
-} from './config'
-import { hasMinimumMealStructure } from '../utils/mealValidation'
+} from "./config";
+import { hasMinimumMealStructure } from "../utils/mealValidation";
 
 const SYSTEM_PROMPT = `You are a meal planning AI for the Indian health app HealthifyMe.
 Generate a single meal plan with ingredients and grocery pricing data.
@@ -20,7 +20,7 @@ RULES:
 - The swap savings must be calculated correctly (cheapest platform price of original minus cheapest platform price of swap)
 - Ria messages should be specific to the meal and ingredients generated
 
-Respond with ONLY valid JSON, no markdown fences, no preamble. Use this exact schema:`
+Respond with ONLY valid JSON, no markdown fences, no preamble. Use this exact schema:`;
 
 const JSON_SCHEMA = `{
   "meal": {
@@ -56,179 +56,183 @@ const JSON_SCHEMA = `{
     "swapSuggestion": "string — Ria's swap pitch with prices and savings",
     "orderConfirmation": "string — Ria confirming auto-log with calorie update"
   }
-}`
+}`;
 
 function stripMarkdownFences(content) {
-  const fencedBlock = content.match(/```(?:json)?\s*([\s\S]*?)\s*```/i)
+  const fencedBlock = content.match(/```(?:json)?\s*([\s\S]*?)\s*```/i);
   if (fencedBlock?.[1]) {
-    return fencedBlock[1].trim()
+    return fencedBlock[1].trim();
   }
 
-  return content.replace(/```json|```/gi, '').trim()
+  return content.replace(/```json|```/gi, "").trim();
 }
 
 function extractJsonCandidate(content) {
-  const sanitized = stripMarkdownFences(content)
-  const start = sanitized.indexOf('{')
-  const end = sanitized.lastIndexOf('}')
+  const sanitized = stripMarkdownFences(content);
+  const start = sanitized.indexOf("{");
+  const end = sanitized.lastIndexOf("}");
 
   if (start === -1 || end === -1 || end <= start) {
-    return sanitized
+    return sanitized;
   }
 
-  return sanitized.slice(start, end + 1)
+  return sanitized.slice(start, end + 1);
 }
 
 function parseJsonContent(content) {
-  const candidates = [content, stripMarkdownFences(content), extractJsonCandidate(content)]
+  const candidates = [
+    content,
+    stripMarkdownFences(content),
+    extractJsonCandidate(content),
+  ];
 
   for (const candidate of candidates) {
     if (!candidate) {
-      continue
+      continue;
     }
 
     try {
-      return JSON.parse(candidate)
+      return JSON.parse(candidate);
     } catch {
       // Continue to next parse strategy.
     }
   }
 
-  return null
+  return null;
 }
 
 function getCompletionContent(responsePayload) {
-  const content = responsePayload?.choices?.[0]?.message?.content
+  const content = responsePayload?.choices?.[0]?.message?.content;
 
-  if (typeof content === 'string') {
-    return content.trim()
+  if (typeof content === "string") {
+    return content.trim();
   }
 
   if (Array.isArray(content)) {
     return content
       .map((part) => {
-        if (typeof part === 'string') {
-          return part
+        if (typeof part === "string") {
+          return part;
         }
 
-        return typeof part?.text === 'string' ? part.text : ''
+        return typeof part?.text === "string" ? part.text : "";
       })
-      .join('')
-      .trim()
+      .join("")
+      .trim();
   }
 
-  return ''
+  return "";
 }
 
 function logAiInfo(message, details) {
   if (!AI_LOGGING_ENABLED) {
-    return
+    return;
   }
 
   if (details === undefined) {
-    console.info(`[HealthifyCart AI] ${message}`)
-    return
+    console.info(`[HealthifyCart AI] ${message}`);
+    return;
   }
 
-  console.info(`[HealthifyCart AI] ${message}`, details)
+  console.info(`[HealthifyCart AI] ${message}`, details);
 }
 
 function logAiWarn(message, details) {
   if (!AI_LOGGING_ENABLED) {
-    return
+    return;
   }
 
   if (details === undefined) {
-    console.warn(`[HealthifyCart AI] ${message}`)
-    return
+    console.warn(`[HealthifyCart AI] ${message}`);
+    return;
   }
 
-  console.warn(`[HealthifyCart AI] ${message}`, details)
+  console.warn(`[HealthifyCart AI] ${message}`, details);
 }
 
 function logAiError(message, details) {
   if (!AI_LOGGING_ENABLED) {
-    return
+    return;
   }
 
   if (details === undefined) {
-    console.error(`[HealthifyCart AI] ${message}`)
-    return
+    console.error(`[HealthifyCart AI] ${message}`);
+    return;
   }
 
-  console.error(`[HealthifyCart AI] ${message}`, details)
+  console.error(`[HealthifyCart AI] ${message}`, details);
 }
 
-export async function generateMealPlan(userPreference = '') {
+export async function generateMealPlan(userPreference = "") {
   const userMessage = userPreference
     ? `Generate a meal plan for: ${userPreference}`
-    : 'Generate a healthy Indian dinner meal plan'
+    : "Generate a healthy Indian dinner meal plan";
 
   if (!OPENROUTER_API_KEY) {
-    logAiWarn('Skipping request because API key is missing.')
-    return { success: false, data: null }
+    logAiWarn("Skipping request because API key is missing.");
+    return { success: false, data: null };
   }
 
   try {
-    logAiInfo('Starting meal generation request.', {
+    logAiInfo("Starting meal generation request.", {
       model: MODEL,
-      preference: userPreference || 'default',
+      preference: userPreference || "default",
       reasoning: OPENROUTER_REASONING,
-    })
+    });
 
     const response = await fetch(OPENROUTER_API_URL, {
-      method: 'POST',
+      method: "POST",
       headers: {
-        'Content-Type': 'application/json',
+        "Content-Type": "application/json",
         Authorization: `Bearer ${OPENROUTER_API_KEY}`,
       },
       body: JSON.stringify({
         model: MODEL,
         messages: [
-          { role: 'system', content: `${SYSTEM_PROMPT}\n${JSON_SCHEMA}` },
-          { role: 'user', content: userMessage },
+          { role: "system", content: `${SYSTEM_PROMPT}\n${JSON_SCHEMA}` },
+          { role: "user", content: userMessage },
         ],
         reasoning: OPENROUTER_REASONING,
         temperature: 0.7,
         max_tokens: 1500,
       }),
-    })
+    });
 
-    logAiInfo('Received response from OpenRouter.', {
+    logAiInfo("Received response from OpenRouter.", {
       status: response.status,
       ok: response.ok,
-    })
+    });
 
     if (!response.ok) {
-      logAiWarn('OpenRouter request failed.', { status: response.status })
-      return { success: false, data: null }
+      logAiWarn("OpenRouter request failed.", { status: response.status });
+      return { success: false, data: null };
     }
 
-    const responseData = await response.json()
-    const content = getCompletionContent(responseData)
+    const responseData = await response.json();
+    const content = getCompletionContent(responseData);
 
     if (!content) {
-      logAiWarn('Model returned empty content.')
-      return { success: false, data: null }
+      logAiWarn("Model returned empty content.");
+      return { success: false, data: null };
     }
 
-    const parsed = parseJsonContent(content)
+    const parsed = parseJsonContent(content);
 
     if (!hasMinimumMealStructure(parsed)) {
-      logAiWarn('Model response failed structure validation.')
-      return { success: false, data: null }
+      logAiWarn("Model response failed structure validation.");
+      return { success: false, data: null };
     }
 
-    logAiInfo('Meal generation succeeded.', {
+    logAiInfo("Meal generation succeeded.", {
       model: responseData?.model,
       usage: responseData?.usage,
-    })
+    });
 
-    return { success: true, data: parsed }
+    return { success: true, data: parsed };
   } catch (error) {
-    logAiError('Unexpected error during meal generation.', {
+    logAiError("Unexpected error during meal generation.", {
       message: error instanceof Error ? error.message : String(error),
-    })
-    return { success: false, data: null }
+    });
+    return { success: false, data: null };
   }
 }

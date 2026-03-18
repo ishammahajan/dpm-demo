@@ -5,12 +5,12 @@ This workspace contains Phase 1 only (Screen 1 meal-plan flow) for demo handoff.
 ## Run
 
 1. Install dependencies:
-	- `pnpm install`
+   - `pnpm install`
 2. Start local demo:
-	- `pnpm dev`
+   - `pnpm dev`
 3. Production checks:
-	- `pnpm lint`
-	- `pnpm build`
+   - `pnpm lint`
+   - `pnpm build`
 
 ## Environment
 
@@ -21,6 +21,7 @@ VITE_OPENROUTER_KEY=your-openrouter-key
 ```
 
 Notes:
+
 - If `VITE_OPENROUTER_KEY` is missing, the app runs in fallback demo mode.
 - Fallback demo mode still renders full Screen 1 from static meal data and does not require network access.
 - Quick picker taps in fallback mode keep the current meal and show a guidance toast.

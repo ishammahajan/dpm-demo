@@ -11,10 +11,12 @@ This plan implements only Phase 1 of the codex, with a strict split between huma
 ## Context & Analysis
 
 **Relevant Files:**
+
 - `HEALTHIFYCART_DEMO_CODEX.md`: Authoritative requirements for product behavior, UI styling, data schema, and Phase 1 scope.
 - `plans/healthifycart-phase-1-plan.md`: Execution plan for the conductor/implementer workflow.
 
 **Key Functions/Classes:**
+
 - `generateMealPlan` in `src/api/generateMeal.js`: OpenRouter request, parsing, and minimal validation gate for dynamic meal updates.
 - `App` in `src/App.jsx`: Root Phase 1 state owner for `mealData`, `isGenerating`, toast state, and quick-picker request handling.
 - `MealPlanScreen` in `src/screens/MealPlanScreen.jsx`: Main presentation screen for meal summary, macros, quick picker, ingredient preview, and CTA.
@@ -22,12 +24,14 @@ This plan implements only Phase 1 of the codex, with a strict split between huma
 - `BudgetBar` in `src/components/BudgetBar.jsx`: Reusable progress bar scaffolded in Phase 1 for later screens.
 
 **Patterns & Conventions:**
+
 - Mobile-only fixed frame around 430px, centered, with top bar and bottom nav visual shell.
 - Fallback-first rendering: no blocking first paint, API regeneration only on explicit user action.
 - Lightweight React state with `useState`; avoid Redux/Zustand/useReducer.
 - Data-driven UI: ingredient names, prices, and Ria text must come from `mealData` object, never hardcoded in JSX.
 
 **Dependencies:**
+
 - React 18+ with Vite.
 - Tailwind CSS for utility-first styling.
 - Framer Motion for animation primitives (minimal usage in Phase 1, foundation only).
@@ -41,6 +45,7 @@ This plan implements only Phase 1 of the codex, with a strict split between huma
 **Objective:** Complete all manual initialization tasks outside AI coding scope so AI can implement Phase 1 on a clean scaffold.
 
 **Files to Modify/Create:**
+
 - `package.json`: Human-generated via project bootstrap command.
 - `index.html`: Human-generated via project bootstrap command.
 - `vite.config.js`: Human-generated via project bootstrap command.
@@ -49,6 +54,7 @@ This plan implements only Phase 1 of the codex, with a strict split between huma
 - `.env`: Human-created with OpenRouter key placeholder.
 
 **Steps:**
+
 1. Human creates the React + Vite JavaScript project in this workspace and confirms it starts.
 2. Human installs required dependencies: Tailwind CSS stack, Framer Motion, and Lucide React.
 3. Human performs Tailwind wiring in entry CSS and Vite project defaults.
@@ -56,6 +62,7 @@ This plan implements only Phase 1 of the codex, with a strict split between huma
 5. Human confirms `npm run dev` launches successfully before handing implementation back to AI.
 
 **Acceptance Criteria:**
+
 - [ ] Repository scaffold exists and runs locally.
 - [ ] Required dependencies are installed and importable.
 - [ ] Tailwind utilities render correctly in the browser.
@@ -71,6 +78,7 @@ This plan implements only Phase 1 of the codex, with a strict split between huma
 **Objective:** Establish codex-aligned folder/file structure and visual tokens for a mobile framed Screen 1 shell.
 
 **Files to Modify/Create:**
+
 - `src/App.jsx`: Root composition and state stubs for Phase 1.
 - `src/main.jsx`: Global CSS import and app mount.
 - `src/index.css`: Tailwind directives and minimal base resets.
@@ -82,6 +90,7 @@ This plan implements only Phase 1 of the codex, with a strict split between huma
 - `src/components/BottomNav.jsx`: Mobile bottom nav shell with cart highlighted.
 
 **Steps:**
+
 1. Create the codex directory layout under `src` to avoid later refactors.
 2. Implement theme token module and ensure UI consumes shared tokens.
 3. Build mobile frame wrapper with centered 430px viewport simulation.
@@ -90,6 +99,7 @@ This plan implements only Phase 1 of the codex, with a strict split between huma
 6. Lint and format.
 
 **Acceptance Criteria:**
+
 - [ ] Folder and file organization matches codex structure for current-phase artifacts.
 - [ ] Mobile frame renders centered with top bar and bottom nav.
 - [ ] Cart tab appears highlighted in bottom nav.
@@ -105,6 +115,7 @@ This plan implements only Phase 1 of the codex, with a strict split between huma
 **Objective:** Build fallback-first meal data and OpenRouter generation pipeline with robust parse/validation fallback behavior.
 
 **Files to Modify/Create:**
+
 - `src/data/fallbackMeal.js`: Exact fallback meal object from codex.
 - `src/data/constants.js`: User budget and platform metadata constants.
 - `src/api/config.js`: Endpoint/model/key access via `import.meta.env`.
@@ -112,6 +123,7 @@ This plan implements only Phase 1 of the codex, with a strict split between huma
 - `src/utils/mealValidation.js`: Optional schema guard helper for maintainability.
 
 **Steps:**
+
 1. Add static fallback and constants objects exactly matching codex-required fields.
 2. Configure OpenRouter endpoint/model and environment key consumption.
 3. Implement `generateMealPlan(userPreference)` with system prompt and schema instructions.
@@ -120,6 +132,7 @@ This plan implements only Phase 1 of the codex, with a strict split between huma
 6. Lint and format.
 
 **Acceptance Criteria:**
+
 - [ ] Fallback object includes meal, ingredients, and all three Ria message fields.
 - [ ] API helper returns structured success/failure object without crashing caller.
 - [ ] Parsing tolerates fenced JSON responses and rejects malformed structures.
@@ -135,6 +148,7 @@ This plan implements only Phase 1 of the codex, with a strict split between huma
 **Objective:** Deliver full Screen 1 behavior: fallback-first card, quick picker API regeneration, ingredient preview, toast failure handling, and sticky CTA.
 
 **Files to Modify/Create:**
+
 - `src/App.jsx`: Own `mealData`, `isGenerating`, `toast` state and handlers.
 - `src/screens/MealPlanScreen.jsx`: Render complete card and interactions.
 - `src/components/MealTypePicker.jsx`: Horizontal quick-picker pills.
@@ -144,6 +158,7 @@ This plan implements only Phase 1 of the codex, with a strict split between huma
 - `src/components/PrimaryCTA.jsx`: Sticky full-width Get Ingredients button.
 
 **Steps:**
+
 1. Initialize app state with `fallbackMealData` for immediate first paint.
 2. Implement quick-picker labels exactly as codex values.
 3. On pill tap, set `isGenerating` true and call `generateMealPlan(label)`.
@@ -153,6 +168,7 @@ This plan implements only Phase 1 of the codex, with a strict split between huma
 7. Lint and format.
 
 **Acceptance Criteria:**
+
 - [ ] Screen 1 renders instantly using fallback data.
 - [ ] Quick-picker regenerates meals and updates meal card content dynamically.
 - [ ] Failed generation keeps existing meal and shows brief toast.
@@ -169,12 +185,14 @@ This plan implements only Phase 1 of the codex, with a strict split between huma
 **Objective:** Finalize Phase 1 polish and ensure the build is stable for presentation and smooth extension into Phase 2.
 
 **Files to Modify/Create:**
+
 - `src/App.jsx`: Final cleanup and state-flow guardrails.
 - `src/screens/MealPlanScreen.jsx`: Visual and spacing refinements.
 - `src/components/*.jsx`: Minor consistency passes for typography, spacing, and interactions.
 - `README.md`: Brief run and env instructions for presenter handoff.
 
 **Steps:**
+
 1. Perform consistency pass against codex palette, typography, and spacing rules.
 2. Remove dead imports/state and ensure components remain composable for next phases.
 3. Validate fallback-only mode still demonstrates complete Screen 1 without network.
@@ -182,6 +200,7 @@ This plan implements only Phase 1 of the codex, with a strict split between huma
 5. Lint and format.
 
 **Acceptance Criteria:**
+
 - [ ] No runtime errors, unresolved imports, or broken interactions in Phase 1 scope.
 - [ ] Visual implementation matches codex intent for mobile frame and card polish.
 - [ ] README includes minimal run and env guidance for demo operator.

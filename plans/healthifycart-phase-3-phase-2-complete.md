@@ -3,12 +3,14 @@
 Phase 2 replaced the Screen 3 placeholder with a functional price comparison experience. Users now see all buy-items with platform-wise pricing, cheapest-platform highlights, per-item platform override controls, and a live cart total derived from current selections.
 
 **Files created/changed:**
+
 - src/App.jsx
 - src/screens/PriceCompareScreen.jsx
 - src/components/PlatformPrice.jsx
 - src/index.css
 
 **Functions created/changed:**
+
 - handlePlatformSelection
 - getIngredientMap
 - getCheapestPlatform
@@ -17,6 +19,7 @@ Phase 2 replaced the Screen 3 placeholder with a functional price comparison exp
 - PriceCompareScreen
 
 **Tests created/changed:**
+
 - No test files added in this phase.
 - Validation run: `npm run lint` (pass)
 

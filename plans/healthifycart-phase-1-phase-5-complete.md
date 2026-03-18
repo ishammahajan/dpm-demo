@@ -3,6 +3,7 @@
 Completed Phase 1 stabilization by polishing Screen 1 visuals, tightening fallback-only behavior, cleaning component guardrails, and updating handoff documentation. The stale stylesheet reference that caused the build warning was removed, resulting in clean lint and build output.
 
 **Files created/changed:**
+
 - src/App.jsx
 - src/screens/MealPlanScreen.jsx
 - src/components/MealTypePicker.jsx
@@ -13,6 +14,7 @@ Completed Phase 1 stabilization by polishing Screen 1 visuals, tightening fallba
 - index.html
 
 **Functions created/changed:**
+
 - App
 - MealPlanScreen
 - MealTypePicker
@@ -20,6 +22,7 @@ Completed Phase 1 stabilization by polishing Screen 1 visuals, tightening fallba
 - IngredientPreview
 
 **Tests created/changed:**
+
 - No automated tests added in this phase.
 - Validation run: `pnpm lint` and `pnpm build`.
 

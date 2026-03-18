@@ -3,6 +3,7 @@
 Implemented the fallback-first meal data model and OpenRouter generation client with defensive parsing and validation guards. This phase introduced data and API modules only, preserving the boundary that UI interaction wiring is handled in the next phase.
 
 **Files created/changed:**
+
 - src/data/fallbackMeal.js
 - src/data/constants.js
 - src/api/config.js
@@ -10,6 +11,7 @@ Implemented the fallback-first meal data model and OpenRouter generation client 
 - src/utils/mealValidation.js
 
 **Functions created/changed:**
+
 - generateMealPlan
 - hasMinimumMealStructure
 - stripMarkdownFences
@@ -18,6 +20,7 @@ Implemented the fallback-first meal data model and OpenRouter generation client 
 - getCompletionContent
 
 **Tests created/changed:**
+
 - No automated tests added in this phase.
 - Validation run: `pnpm lint` and `pnpm build`.
 

@@ -3,6 +3,7 @@
 Phase 1 is complete end-to-end and delivers a polished Screen 1 flow that is demo-ready with fallback-first reliability. The implementation includes mobile frame UI, meal card UX, quick-picker AI regeneration, defensive OpenRouter parsing, and graceful failure handling. Final stabilization also includes AI-call logging, reasoning-disabled AI requests, and a responsive layout fix so the bottom navigation and CTA remain anchored correctly on iPhone-sized viewport testing.
 
 **Phases Completed:** 5 of 5
+
 1. ✅ Phase 1: Human Setup and Environment Bootstrap
 2. ✅ Phase 2: File Structure and Base Theming
 3. ✅ Phase 3: Data Layer and OpenRouter Client
@@ -10,6 +11,7 @@ Phase 1 is complete end-to-end and delivers a polished Screen 1 flow that is dem
 5. ✅ Phase 5: Stabilization and Demo Handoff
 
 **All Files Created/Modified:**
+
 - index.html
 - README.md
 - src/App.jsx
@@ -33,6 +35,7 @@ Phase 1 is complete end-to-end and delivers a polished Screen 1 flow that is dem
 - src/utils/mealValidation.js
 
 **Key Functions/Classes Added:**
+
 - App
 - MealPlanScreen
 - MealCard
@@ -50,10 +53,12 @@ Phase 1 is complete end-to-end and delivers a polished Screen 1 flow that is dem
 - parseJsonContent
 
 **Test Coverage:**
+
 - Total tests written: 0 (no automated tests added in Phase 1 scope)
 - All tests passing: ✅ (`pnpm lint` and `pnpm build` pass)
 
 **Recommendations for Next Steps:**
+
 - Implement Phase 2 codex flow (Pantry Check screen) using existing `RiaBubble` and `BudgetBar` scaffolds.
 - Add automated tests for quick-picker success/failure paths and sticky layout behavior on small viewport presets.
 - Add optional API telemetry fields in generation failure envelopes if debugging detail is needed during live demos.
