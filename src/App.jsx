@@ -220,22 +220,22 @@ function normalizeConfirmedLineItems(lineItems) {
       ingredientId,
       ingredientName:
         typeof lineItem?.ingredientName === "string" &&
-        lineItem.ingredientName.trim().length > 0
+          lineItem.ingredientName.trim().length > 0
           ? lineItem.ingredientName
           : "Ingredient",
       ingredientQty:
         typeof lineItem?.ingredientQty === "string" &&
-        lineItem.ingredientQty.trim().length > 0
+          lineItem.ingredientQty.trim().length > 0
           ? lineItem.ingredientQty
           : "Qty not available",
       originalIngredientName:
         typeof lineItem?.originalIngredientName === "string" &&
-        lineItem.originalIngredientName.trim().length > 0
+          lineItem.originalIngredientName.trim().length > 0
           ? lineItem.originalIngredientName
           : "Ingredient",
       originalIngredientQty:
         typeof lineItem?.originalIngredientQty === "string" &&
-        lineItem.originalIngredientQty.trim().length > 0
+          lineItem.originalIngredientQty.trim().length > 0
           ? lineItem.originalIngredientQty
           : "Qty not available",
       selectedPlatform,
@@ -245,14 +245,14 @@ function normalizeConfirmedLineItems(lineItems) {
       swapSavings,
       swap: hasValidSwapData(lineItem?.swap)
         ? {
-            name: lineItem.swap.name,
-            qty: lineItem.swap.qty,
-            prices: normalizePlatformPrices(lineItem.swap.prices),
-            savings:
-              Number.isFinite(lineItem.swap.savings) && lineItem.swap.savings > 0
-                ? lineItem.swap.savings
-                : 0,
-          }
+          name: lineItem.swap.name,
+          qty: lineItem.swap.qty,
+          prices: normalizePlatformPrices(lineItem.swap.prices),
+          savings:
+            Number.isFinite(lineItem.swap.savings) && lineItem.swap.savings > 0
+              ? lineItem.swap.savings
+              : 0,
+        }
         : null,
     });
 

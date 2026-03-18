@@ -160,11 +160,9 @@ body {
   flex-direction: column;
   gap: 16px;
   background:
-    radial-gradient(
-      circle at 100% 0%,
+    radial-gradient(circle at 100% 0%,
       rgba(45, 181, 68, 0.11) 0%,
-      transparent 42%
-    ),
+      transparent 42%),
     linear-gradient(180deg, #f9fbfc 0%, #eef3f7 100%);
 }
 
@@ -516,12 +514,10 @@ body {
   z-index: 3;
   margin: 0 -16px;
   padding: 10px 16px 8px;
-  background: linear-gradient(
-    180deg,
-    rgba(249, 251, 252, 1) 0%,
-    rgba(249, 251, 252, 0.94) 70%,
-    rgba(249, 251, 252, 0) 100%
-  );
+  background: linear-gradient(180deg,
+      rgba(249, 251, 252, 1) 0%,
+      rgba(249, 251, 252, 0.94) 70%,
+      rgba(249, 251, 252, 0) 100%);
 }
 
 .pantry-back-button {
@@ -1225,8 +1221,7 @@ body {
   border-radius: 3px;
   opacity: 0;
   transform: translate3d(0, -12px, 0) rotate(var(--confetti-rotate));
-  animation: confetti-fall var(--confetti-duration) ease-in var(--confetti-delay)
-    infinite;
+  animation: confetti-fall var(--confetti-duration) ease-in var(--confetti-delay) infinite;
 }
 
 .confetti-piece.is-mint {
@@ -1318,12 +1313,10 @@ body {
   z-index: 2;
   margin-top: auto;
   padding: 12px 0 calc(12px + env(safe-area-inset-bottom));
-  background: linear-gradient(
-    180deg,
-    rgba(238, 243, 247, 0) 0%,
-    rgba(238, 243, 247, 0.95) 35%,
-    rgba(238, 243, 247, 1) 100%
-  );
+  background: linear-gradient(180deg,
+      rgba(238, 243, 247, 0) 0%,
+      rgba(238, 243, 247, 0.95) 35%,
+      rgba(238, 243, 247, 1) 100%);
 }
 
 .primary-cta {
@@ -1421,8 +1414,7 @@ body {
 
   100% {
     opacity: 0;
-    transform: translate3d(0, 340px, 0)
-      rotate(calc(var(--confetti-rotate) * 2.6));
+    transform: translate3d(0, 340px, 0) rotate(calc(var(--confetti-rotate) * 2.6));
   }
 }
 

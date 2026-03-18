@@ -79,11 +79,11 @@ export function PriceCompareScreen({
   buyIngredientIds = [],
   selectedPlatformsByIngredientId = {},
   swapAcceptanceByIngredientId = {},
-  onPlatformSelect = () => {},
-  onSwapAccept = () => {},
-  onSwapReject = () => {},
-  onConfirmCart = () => {},
-  onBack = () => {},
+  onPlatformSelect = () => { },
+  onSwapAccept = () => { },
+  onSwapReject = () => { },
+  onConfirmCart = () => { },
+  onBack = () => { },
 }) {
   const mealName = mealData?.meal?.name || "your meal";
   const swapMessage =
@@ -264,11 +264,10 @@ export function PriceCompareScreen({
                         ) : null}
                       </div>
                       <p className="price-selected-summary">
-                        {`Selected ${userBudget.currency}${
-                          Number.isFinite(selectedPrice) && selectedPrice >= 0
+                        {`Selected ${userBudget.currency}${Number.isFinite(selectedPrice) && selectedPrice >= 0
                             ? selectedPrice.toLocaleString("en-IN")
                             : "0"
-                        }`}
+                          }`}
                       </p>
                     </div>
 
@@ -355,20 +354,20 @@ export function PriceCompareScreen({
                   isSwapApplied: Boolean(resolvedLineItem.isSwapApplied),
                   swapSavings:
                     Number.isFinite(resolvedLineItem.savings) &&
-                    resolvedLineItem.savings > 0
+                      resolvedLineItem.savings > 0
                       ? resolvedLineItem.savings
                       : 0,
                   swap: hasValidSwapData(ingredientSwap)
                     ? {
-                        name: ingredientSwap.name,
-                        qty: ingredientSwap.qty,
-                        prices: ingredientSwap.prices,
-                        savings:
-                          Number.isFinite(ingredientSwap.savings) &&
+                      name: ingredientSwap.name,
+                      qty: ingredientSwap.qty,
+                      prices: ingredientSwap.prices,
+                      savings:
+                        Number.isFinite(ingredientSwap.savings) &&
                           ingredientSwap.savings > 0
-                            ? ingredientSwap.savings
-                            : 0,
-                      }
+                          ? ingredientSwap.savings
+                          : 0,
+                    }
                     : null,
                 };
               }),
