@@ -472,7 +472,7 @@ function App() {
                           : '0'}
                       </p>
                       {Number.isFinite(confirmedCartSummary?.totalSavings) &&
-                      confirmedCartSummary.totalSavings > 0 ? (
+                        confirmedCartSummary.totalSavings > 0 ? (
                         <p className="cart-placeholder-savings">
                           Savings captured: {userBudget.currency}
                           {confirmedCartSummary.totalSavings.toLocaleString('en-IN')}
