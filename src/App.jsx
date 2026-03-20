@@ -24,16 +24,25 @@ const MIN_PLANNING_DAYS = 3;
 const MAX_PLANNING_DAYS = 7;
 const DEFAULT_PLANNING_DAYS = 3;
 const DAY_COUNT_GENERATION_DEBOUNCE_MS = 360;
+const DEFAULT_USER_PREFERENCES = {
+  dietaryPreference: "Vegetarian",
+  calorieTarget: 1800,
+  macroPriority: "Balanced",
+  durationDays: 5,
+  monthlyBudget: 5000,
+};
 
 const IS_FALLBACK_ONLY_MODE = OPENROUTER_API_KEY.trim().length === 0;
 const FALLBACK_MODE_MESSAGE =
   "Fallback demo mode active. Add VITE_OPENROUTER_KEY to regenerate plans.";
 const GENERATION_FAILURE_MESSAGE = "Couldn't generate - using current plan";
 const SCREEN_ORDER = {
-  "meal-plan": 0,
-  "pantry-check": 1,
-  "price-compare": 2,
-  "order-confirm": 3,
+  home: 0,
+  onboarding: 1,
+  "meal-plan": 2,
+  "pantry-check": 3,
+  "price-compare": 4,
+  "order-confirm": 5,
 };
 const INITIAL_ORDER_LIFECYCLE_STATE = {
   isPlacingOrder: false,
@@ -485,8 +494,14 @@ function getPresentationStopMessage(stopReason) {
 function App() {
   const isDemoModeEnabled = demoModeEnabled;
 
+  const [hasOnboarded, setHasOnboarded] = useState(false);
+  const [userPreferences, setUserPreferences] = useState(() => ({
+    ...DEFAULT_USER_PREFERENCES,
+  }));
   const [mealData, setMealData] = useState(() => fallbackMealData);
-  const [currentScreen, setCurrentScreen] = useState("meal-plan");
+  const [currentScreen, setCurrentScreen] = useState(() =>
+    hasOnboarded ? "meal-plan" : "home",
+  );
   const [transitionDirection, setTransitionDirection] = useState(1);
   const [pantrySelections, setPantrySelections] = useState(() =>
     createPantrySelections(fallbackMealData.ingredients),
@@ -831,11 +846,28 @@ function App() {
     navigateToScreen("pantry-check", options);
   }
 
+  function toOnboarding(options = {}) {
+    navigateToScreen("onboarding", options);
+  }
+
+  function toOnboardingFromHome(options = {}) {
+    setUserPreferences((previousPreferences) => ({
+      ...DEFAULT_USER_PREFERENCES,
+      ...previousPreferences,
+    }));
+    toOnboarding(options);
+  }
+
   function toPriceCompare(options = {}) {
     navigateToScreen("price-compare", options);
   }
 
   function toMealPlan(options = {}) {
+    navigateToScreen("meal-plan", options);
+  }
+
+  function handleOnboardingComplete(options = {}) {
+    setHasOnboarded(true);
     navigateToScreen("meal-plan", options);
   }
 
@@ -1414,7 +1446,33 @@ function App() {
               exit="exit"
               custom={transitionDirection}
             >
-              {currentScreen === "meal-plan" ? (
+              {currentScreen === "home" && !hasOnboarded ? (
+                <section className="screen-placeholder" aria-label="Home screen">
+                  <h2>Welcome to HealthifyCart</h2>
+                  <p>Home entry point placeholder. Start onboarding to generate your plan.</p>
+                  <button type="button" onClick={() => toOnboardingFromHome()}>
+                    Start Onboarding
+                  </button>
+                </section>
+              ) : currentScreen === "onboarding" && !hasOnboarded ? (
+                <section
+                  className="screen-placeholder"
+                  aria-label="Onboarding screen"
+                >
+                  <h2>Onboarding Placeholder</h2>
+                  <p>
+                    Preference defaults: {userPreferences.dietaryPreference},
+                    {" "}
+                    {userPreferences.calorieTarget} kcal, {userPreferences.macroPriority},
+                    {" "}
+                    {userPreferences.durationDays} days, Rs.{" "}
+                    {userPreferences.monthlyBudget}/month.
+                  </p>
+                  <button type="button" onClick={() => handleOnboardingComplete()}>
+                    Continue to Meal Plan
+                  </button>
+                </section>
+              ) : currentScreen === "meal-plan" ? (
                 <MealPlanScreen
                   mealData={mealData}
                   quickPickerOptions={QUICK_PICKER_OPTIONS}
@@ -1496,7 +1554,7 @@ function App() {
           </AnimatePresence>
         </main>
         <Toast message={toastMessage} isVisible={Boolean(toastMessage)} />
-        <BottomNav activeTab="cart" />
+        {hasOnboarded ? <BottomNav activeTab="cart" /> : null}
       </div>
     </div>
   );
