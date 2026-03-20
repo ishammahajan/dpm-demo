@@ -9,6 +9,7 @@ import {
 	platforms,
 	userBudget,
 } from "../data/constants";
+import { getReadablePlanLabel } from "../utils/planLabel";
 
 function getSafeLineItems(confirmedCartSummary) {
 	if (!Array.isArray(confirmedCartSummary?.lineItems)) {
@@ -179,7 +180,7 @@ export function OrderConfirmScreen({
 	onBackToPlan = () => { },
 	onPlaceOrder = () => { },
 }) {
-	const mealName = mealData?.meal?.name || "your meal";
+	const planLabel = getReadablePlanLabel(mealData);
 	const lineItems = getSafeLineItems(confirmedCartSummary);
 	const cartTotal = getSafeCartTotal(confirmedCartSummary, lineItems);
 	const totalSavings = getSafeTotalSavings(confirmedCartSummary);
@@ -234,7 +235,7 @@ export function OrderConfirmScreen({
 						<p className="screen-kicker">Screen 4</p>
 						<h1 className="screen-title">Order Confirmation</h1>
 						<p className="screen-note">
-							{`Review your final ${mealName} cart before placing the order.`}
+							{`Review your final cart for ${planLabel} before placing the order.`}
 						</p>
 					</div>
 				</div>
@@ -360,7 +361,7 @@ export function OrderConfirmScreen({
 							<div>
 								<p className="order-status-title">Healthy Streak Active</p>
 								<p className="order-status-note">
-									{`${healthyStreakCount}-meal streak unlocked with ${mealName} logged.`}
+									{`${healthyStreakCount}-meal streak unlocked with ${planLabel} logged.`}
 								</p>
 							</div>
 						</Motion.article>

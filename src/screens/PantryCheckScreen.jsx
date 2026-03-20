@@ -5,6 +5,7 @@ import { IngredientCard } from "../components/IngredientCard";
 import { PrimaryCTA } from "../components/PrimaryCTA";
 import { RiaBubble } from "../components/RiaBubble";
 import { platforms, userBudget } from "../data/constants";
+import { getReadablePlanLabel } from "../utils/planLabel";
 
 function getCheapestPrice(prices) {
   const cheapestPrice = platforms.reduce((lowestPrice, platform) => {
@@ -24,6 +25,34 @@ function getCheapestPrice(prices) {
   return cheapestPrice ?? 0;
 }
 
+function getUniqueIngredients(ingredients) {
+  if (!Array.isArray(ingredients)) {
+    return [];
+  }
+
+  const seenIngredientKeys = new Set();
+
+  return ingredients.reduce((uniqueIngredients, ingredient) => {
+    const ingredientId = ingredient?.id;
+    const ingredientName =
+      typeof ingredient?.name === "string"
+        ? ingredient.name.trim().toLowerCase()
+        : "";
+    const dedupeKey =
+      ingredientId === undefined || ingredientId === null
+        ? `name:${ingredientName}`
+        : `id:${String(ingredientId)}`;
+
+    if (seenIngredientKeys.has(dedupeKey)) {
+      return uniqueIngredients;
+    }
+
+    seenIngredientKeys.add(dedupeKey);
+    uniqueIngredients.push(ingredient);
+    return uniqueIngredients;
+  }, []);
+}
+
 export function PantryCheckScreen({
   mealData = {},
   pantrySelections = {},
@@ -31,10 +60,8 @@ export function PantryCheckScreen({
   onBack = () => {},
   onComparePrices = () => {},
 }) {
-  const ingredients = Array.isArray(mealData?.ingredients)
-    ? mealData.ingredients
-    : [];
-  const mealName = mealData?.meal?.name || "your meal";
+  const ingredients = getUniqueIngredients(mealData?.ingredients);
+  const planLabel = getReadablePlanLabel(mealData);
   const pantryMessage =
     typeof mealData?.riaMessages?.pantryCheck === "string"
       ? mealData.riaMessages.pantryCheck
@@ -83,7 +110,7 @@ export function PantryCheckScreen({
             <p className="screen-kicker">Screen 2</p>
             <h1 className="screen-title">Pantry Check</h1>
             <p className="screen-note">
-              {`Review ingredients for ${mealName} and mark what you already have.`}
+              {`Review ingredients for ${planLabel} and mark what you already have.`}
             </p>
           </div>
         </div>
@@ -108,8 +135,8 @@ export function PantryCheckScreen({
 
         {ingredients.length === 0 ? (
           <p className="pantry-empty-state">
-            No ingredients found for this meal. Go back and generate another
-            meal plan.
+            No ingredients found for this plan. Go back and generate another
+            plan.
           </p>
         ) : (
           <ul className="pantry-ingredient-list" aria-label="Meal ingredients">

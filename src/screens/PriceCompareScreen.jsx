@@ -5,6 +5,7 @@ import { PlatformPrice } from "../components/PlatformPrice";
 import { RiaBubble } from "../components/RiaBubble";
 import { SwapCard } from "../components/SwapCard";
 import { platforms, userBudget } from "../data/constants";
+import { getReadablePlanLabel } from "../utils/planLabel";
 
 function getIngredientMap(ingredients) {
   if (!Array.isArray(ingredients)) {
@@ -18,9 +19,35 @@ function getIngredientMap(ingredients) {
       return ingredientMap;
     }
 
-    ingredientMap[String(ingredientId)] = ingredient;
+    const key = String(ingredientId);
+
+    if (Object.hasOwn(ingredientMap, key)) {
+      return ingredientMap;
+    }
+
+    ingredientMap[key] = ingredient;
     return ingredientMap;
   }, {});
+}
+
+function getUniqueIngredientIds(ingredientIds) {
+  if (!Array.isArray(ingredientIds)) {
+    return [];
+  }
+
+  const seenIds = new Set();
+
+  return ingredientIds.reduce((uniqueIds, ingredientId) => {
+    const key = String(ingredientId);
+
+    if (seenIds.has(key)) {
+      return uniqueIds;
+    }
+
+    seenIds.add(key);
+    uniqueIds.push(key);
+    return uniqueIds;
+  }, []);
 }
 
 function getCheapestPlatform(prices) {
@@ -85,14 +112,12 @@ export function PriceCompareScreen({
   onConfirmCart = () => { },
   onBack = () => { },
 }) {
-  const mealName = mealData?.meal?.name || "your meal";
+  const planLabel = getReadablePlanLabel(mealData);
   const swapMessage =
     typeof mealData?.riaMessages?.swapSuggestion === "string"
       ? mealData.riaMessages.swapSuggestion
       : "";
-  const safeBuyIngredientIds = Array.isArray(buyIngredientIds)
-    ? buyIngredientIds
-    : [];
+  const safeBuyIngredientIds = getUniqueIngredientIds(buyIngredientIds);
   const ingredients = Array.isArray(mealData?.ingredients)
     ? mealData.ingredients
     : [];
@@ -196,7 +221,7 @@ export function PriceCompareScreen({
             <p className="screen-kicker">Screen 3</p>
             <h1 className="screen-title">Price Compare</h1>
             <p className="screen-note">
-              {`Review live prices for ${mealName} and choose your preferred platform for each item.`}
+              {`Review live prices for ${planLabel} and choose your preferred platform for each item.`}
             </p>
           </div>
         </div>
