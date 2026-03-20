@@ -6,20 +6,26 @@ function getFormattedPrice(price, currency) {
   return `${currency}${price.toLocaleString("en-IN")}`;
 }
 
-function getCheapestPrice(prices) {
-  const safePrices =
-    prices && typeof prices === "object" ? Object.values(prices) : [];
+function getCheapestBrand(brands) {
+  if (!Array.isArray(brands)) {
+    return null;
+  }
 
-  return safePrices.reduce((lowestPrice, currentPrice) => {
-    if (!Number.isFinite(currentPrice) || currentPrice < 0) {
-      return lowestPrice;
+  return brands.reduce((lowestBrand, brand) => {
+    const brandPrice = brand?.price;
+
+    if (!Number.isFinite(brandPrice) || brandPrice < 0) {
+      return lowestBrand;
     }
 
-    if (lowestPrice === null || currentPrice < lowestPrice) {
-      return currentPrice;
+    if (!lowestBrand || brandPrice < lowestBrand.price) {
+      return {
+        name: typeof brand?.name === "string" ? brand.name : "Brand",
+        price: brandPrice,
+      };
     }
 
-    return lowestPrice;
+    return lowestBrand;
   }, null);
 }
 
@@ -36,7 +42,8 @@ export function SwapCard({
     return null;
   }
 
-  const swapCheapestPrice = getCheapestPrice(swap.prices);
+  const cheapestSwapBrand = getCheapestBrand(swap.brands);
+  const swapCheapestPrice = cheapestSwapBrand?.price;
   const savingsAmount = Number.isFinite(swap.savings) ? swap.savings : 0;
 
   return (
@@ -59,7 +66,12 @@ export function SwapCard({
       <p className="swap-card-reason">{swap.reason}</p>
 
       <p className="swap-card-price-line">
-        {`Swap price from ${getFormattedPrice(swapCheapestPrice, currency)} across platforms.`}
+        {cheapestSwapBrand
+          ? `Lowest brand price: ${cheapestSwapBrand.name} at ${getFormattedPrice(
+              swapCheapestPrice,
+              currency,
+            )}.`
+          : `Lowest brand price: ${getFormattedPrice(swapCheapestPrice, currency)}.`}
       </p>
 
       <div
