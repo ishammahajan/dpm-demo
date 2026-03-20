@@ -5,9 +5,10 @@ import { ConfettiOverlay } from "../components/ConfettiOverlay";
 import { PrimaryCTA } from "../components/PrimaryCTA";
 import { RiaBubble } from "../components/RiaBubble";
 import {
+	budgetDefaults,
+	defaultMonthlyBudgetLimit,
 	platformDisplayNames,
 	platforms,
-	userBudget,
 } from "../data/constants";
 import { getReadablePlanLabel } from "../utils/planLabel";
 
@@ -174,6 +175,7 @@ function getHealthyStreakCount(itemCount) {
 
 export function OrderConfirmScreen({
 	mealData = {},
+	budget = {},
 	confirmedCartSummary = null,
 	orderLifecycleState = {},
 	onBack = () => { },
@@ -184,12 +186,24 @@ export function OrderConfirmScreen({
 	const lineItems = getSafeLineItems(confirmedCartSummary);
 	const cartTotal = getSafeCartTotal(confirmedCartSummary, lineItems);
 	const totalSavings = getSafeTotalSavings(confirmedCartSummary);
+	const budgetLimit =
+		Number.isFinite(budget?.limit) && budget.limit > 0
+			? budget.limit
+			: defaultMonthlyBudgetLimit;
+	const budgetSpentSoFar =
+		Number.isFinite(budget?.spentSoFar) && budget.spentSoFar >= 0
+			? budget.spentSoFar
+			: budgetDefaults.spentSoFar;
+	const budgetCurrency =
+		typeof budget?.currency === "string" && budget.currency.trim().length > 0
+			? budget.currency
+			: budgetDefaults.currency;
 	const itemCount =
 		Number.isFinite(confirmedCartSummary?.itemCount) &&
 			confirmedCartSummary.itemCount >= 0
 			? confirmedCartSummary.itemCount
 			: lineItems.length;
-	const projectedMonthlySpend = userBudget.spentSoFar + cartTotal;
+	const projectedMonthlySpend = budgetSpentSoFar + cartTotal;
 	const recommendedPlatform = getRecommendedCheckoutPlatform(
 		confirmedCartSummary,
 		lineItems,
@@ -225,8 +239,8 @@ export function OrderConfirmScreen({
 				<BudgetBar
 					className="order-confirm-budget"
 					spent={projectedMonthlySpend}
-					limit={userBudget.monthlyLimit}
-					currency={userBudget.currency}
+					limit={budgetLimit}
+					currency={budgetCurrency}
 					label="Projected Monthly Grocery Spend"
 				/>
 
@@ -241,7 +255,7 @@ export function OrderConfirmScreen({
 				</div>
 
 				<p className="order-confirm-summary-text" aria-live="polite">
-					{`${itemCount} items confirmed | Total ${userBudget.currency}${cartTotal.toLocaleString("en-IN")}`}
+					{`${itemCount} items confirmed | Total ${budgetCurrency}${cartTotal.toLocaleString("en-IN")}`}
 				</p>
 
 				{isPlacingOrder ? (
@@ -290,7 +304,7 @@ export function OrderConfirmScreen({
 												</p>
 											</div>
 											<p className="order-item-price">
-												{`${userBudget.currency}${itemPrice.toLocaleString("en-IN")}`}
+												{`${budgetCurrency}${itemPrice.toLocaleString("en-IN")}`}
 											</p>
 										</div>
 
@@ -313,13 +327,13 @@ export function OrderConfirmScreen({
 					<div className="order-total-row">
 						<p className="order-total-label">Final Cart Total</p>
 						<p className="order-total-value">
-							{`${userBudget.currency}${cartTotal.toLocaleString("en-IN")}`}
+							{`${budgetCurrency}${cartTotal.toLocaleString("en-IN")}`}
 						</p>
 					</div>
 					<div className="order-total-row">
 						<p className="order-total-label">Total Savings</p>
 						<p className="order-total-savings">
-							{`${userBudget.currency}${totalSavings.toLocaleString("en-IN")}`}
+							{`${budgetCurrency}${totalSavings.toLocaleString("en-IN")}`}
 						</p>
 					</div>
 					<p className="order-platform-recommendation">

@@ -5,7 +5,11 @@ import { generateMealPlan } from "./api/generateMeal";
 import { AppTopBar } from "./components/AppTopBar";
 import { BottomNav } from "./components/BottomNav";
 import { Toast } from "./components/Toast";
-import { demoModeEnabled, platforms } from "./data/constants";
+import {
+  budgetDefaults,
+  demoModeEnabled,
+  platforms,
+} from "./data/constants";
 import { fallbackMealData } from "./data/fallbackMeal";
 import { MealPlanScreen } from "./screens/MealPlanScreen";
 import { HomeScreen } from "./screens/HomeScreen";
@@ -628,6 +632,15 @@ function App() {
   const buyIngredientIds = useMemo(
     () => deriveBuyIngredientIds(mealData.ingredients, pantrySelections),
     [mealData.ingredients, pantrySelections],
+  );
+
+  const runtimeBudget = useMemo(
+    () => ({
+      limit: normalizeMonthlyBudget(userPreferences.monthlyBudget),
+      spentSoFar: budgetDefaults.spentSoFar,
+      currency: budgetDefaults.currency,
+    }),
+    [userPreferences.monthlyBudget],
   );
 
   useEffect(() => {
@@ -1520,6 +1533,7 @@ function App() {
               ) : currentScreen === "pantry-check" ? (
                 <PantryCheckScreen
                   mealData={mealData}
+                  budget={runtimeBudget}
                   pantrySelections={pantrySelections}
                   onPantryToggle={handlePantryToggle}
                   onBack={toMealPlan}
@@ -1528,6 +1542,7 @@ function App() {
               ) : currentScreen === "price-compare" ? (
                 <PriceCompareScreen
                   mealData={mealData}
+                  budget={runtimeBudget}
                   buyIngredientIds={buyIngredientIds}
                   selectedPlatformsByIngredientId={
                     selectedPlatformsByIngredientId
@@ -1546,6 +1561,7 @@ function App() {
               ) : currentScreen === "order-confirm" ? (
                 <OrderConfirmScreen
                   mealData={mealData}
+                  budget={runtimeBudget}
                   confirmedCartSummary={confirmedCartSummary}
                   orderLifecycleState={orderLifecycleState}
                   onBack={toPriceCompare}

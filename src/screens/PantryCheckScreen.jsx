@@ -4,7 +4,11 @@ import { BudgetBar } from "../components/BudgetBar";
 import { IngredientCard } from "../components/IngredientCard";
 import { PrimaryCTA } from "../components/PrimaryCTA";
 import { RiaBubble } from "../components/RiaBubble";
-import { platforms, userBudget } from "../data/constants";
+import {
+  budgetDefaults,
+  defaultMonthlyBudgetLimit,
+  platforms,
+} from "../data/constants";
 import { getReadablePlanLabel } from "../utils/planLabel";
 
 function getCheapestPrice(prices) {
@@ -55,6 +59,7 @@ function getUniqueIngredients(ingredients) {
 
 export function PantryCheckScreen({
   mealData = {},
+  budget = {},
   pantrySelections = {},
   onPantryToggle = () => { },
   onBack = () => { },
@@ -66,6 +71,18 @@ export function PantryCheckScreen({
     typeof mealData?.riaMessages?.pantryCheck === "string"
       ? mealData.riaMessages.pantryCheck
       : "";
+  const budgetLimit =
+    Number.isFinite(budget?.limit) && budget.limit > 0
+      ? budget.limit
+      : defaultMonthlyBudgetLimit;
+  const budgetSpentSoFar =
+    Number.isFinite(budget?.spentSoFar) && budget.spentSoFar >= 0
+      ? budget.spentSoFar
+      : budgetDefaults.spentSoFar;
+  const budgetCurrency =
+    typeof budget?.currency === "string" && budget.currency.trim().length > 0
+      ? budget.currency
+      : budgetDefaults.currency;
 
   function getPantrySelection(ingredient) {
     const ingredientId = ingredient?.id;
@@ -86,7 +103,7 @@ export function PantryCheckScreen({
       runningTotal + getCheapestPrice(ingredient?.prices),
     0,
   );
-  const projectedMonthlySpend = userBudget.spentSoFar + estimatedBuyTotal;
+  const projectedMonthlySpend = budgetSpentSoFar + estimatedBuyTotal;
 
   return (
     <section className="meal-screen pantry-screen">
@@ -100,8 +117,8 @@ export function PantryCheckScreen({
 
         <BudgetBar
           spent={projectedMonthlySpend}
-          limit={userBudget.monthlyLimit}
-          currency={userBudget.currency}
+          limit={budgetLimit}
+          currency={budgetCurrency}
           label="Projected Monthly Grocery Spend"
         />
 
@@ -116,7 +133,7 @@ export function PantryCheckScreen({
         </div>
 
         <p className="pantry-summary-text" aria-live="polite">
-          {`${ingredientsToBuy.length} ingredients to buy - Est. ${userBudget.currency}${estimatedBuyTotal.toLocaleString("en-IN")}.`}
+          {`${ingredientsToBuy.length} ingredients to buy - Est. ${budgetCurrency}${estimatedBuyTotal.toLocaleString("en-IN")}.`}
         </p>
 
         {pantryMessage ? (

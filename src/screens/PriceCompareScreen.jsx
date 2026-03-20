@@ -4,7 +4,11 @@ import { PrimaryCTA } from "../components/PrimaryCTA";
 import { PlatformPrice } from "../components/PlatformPrice";
 import { RiaBubble } from "../components/RiaBubble";
 import { SwapCard } from "../components/SwapCard";
-import { platforms, userBudget } from "../data/constants";
+import {
+  budgetDefaults,
+  defaultMonthlyBudgetLimit,
+  platforms,
+} from "../data/constants";
 import { getReadablePlanLabel } from "../utils/planLabel";
 
 function getIngredientMap(ingredients) {
@@ -103,6 +107,7 @@ function getResolvedLineItem(ingredient, isSwapAccepted) {
 
 export function PriceCompareScreen({
   mealData = {},
+  budget = {},
   buyIngredientIds = [],
   selectedPlatformsByIngredientId = {},
   swapAcceptanceByIngredientId = {},
@@ -117,6 +122,18 @@ export function PriceCompareScreen({
     typeof mealData?.riaMessages?.swapSuggestion === "string"
       ? mealData.riaMessages.swapSuggestion
       : "";
+  const budgetLimit =
+    Number.isFinite(budget?.limit) && budget.limit > 0
+      ? budget.limit
+      : defaultMonthlyBudgetLimit;
+  const budgetSpentSoFar =
+    Number.isFinite(budget?.spentSoFar) && budget.spentSoFar >= 0
+      ? budget.spentSoFar
+      : budgetDefaults.spentSoFar;
+  const budgetCurrency =
+    typeof budget?.currency === "string" && budget.currency.trim().length > 0
+      ? budget.currency
+      : budgetDefaults.currency;
   const safeBuyIngredientIds = getUniqueIngredientIds(buyIngredientIds);
   const ingredients = Array.isArray(mealData?.ingredients)
     ? mealData.ingredients
@@ -192,7 +209,7 @@ export function PriceCompareScreen({
     return runningSavings + Math.max(resolvedLineItem.savings, 0);
   }, 0);
 
-  const projectedMonthlySpend = userBudget.spentSoFar + cartTotal;
+  const projectedMonthlySpend = budgetSpentSoFar + cartTotal;
 
   const selectedPlatformCount = resolvedCartLineItems.filter(
     (lineItem) => lineItem.hadExplicitPlatformSelection,
@@ -211,8 +228,8 @@ export function PriceCompareScreen({
         <BudgetBar
           className="price-compare-budget"
           spent={projectedMonthlySpend}
-          limit={userBudget.monthlyLimit}
-          currency={userBudget.currency}
+          limit={budgetLimit}
+          currency={budgetCurrency}
           label="Projected Monthly Grocery Spend"
         />
 
@@ -227,7 +244,7 @@ export function PriceCompareScreen({
         </div>
 
         <p className="pantry-summary-text" aria-live="polite">
-          {`${buyIngredients.length} ingredients to buy, ${selectedPlatformCount} selected platforms, Est. ${userBudget.currency}${cartTotal.toLocaleString("en-IN")}.`}
+          {`${buyIngredients.length} ingredients to buy, ${selectedPlatformCount} selected platforms, Est. ${budgetCurrency}${cartTotal.toLocaleString("en-IN")}.`}
         </p>
 
         {swapCandidate ? (
@@ -242,7 +259,7 @@ export function PriceCompareScreen({
               ingredientName={swapCandidate.ingredient?.name}
               ingredientQty={swapCandidate.ingredient?.qty}
               swap={swapCandidate.ingredient?.swap}
-              currency={userBudget.currency}
+              currency={budgetCurrency}
               isAccepted={isSwapAccepted}
               onAccept={() => onSwapAccept(swapCandidateId)}
               onReject={() => onSwapReject(swapCandidateId)}
@@ -283,13 +300,13 @@ export function PriceCompareScreen({
                               Swap Applied
                             </span>
                             <span className="price-swap-saved-pill">
-                              {`Saved ${userBudget.currency}${resolvedLineItem.savings.toLocaleString("en-IN")}`}
+                              {`Saved ${budgetCurrency}${resolvedLineItem.savings.toLocaleString("en-IN")}`}
                             </span>
                           </div>
                         ) : null}
                       </div>
                       <p className="price-selected-summary">
-                        {`Selected ${userBudget.currency}${Number.isFinite(selectedPrice) && selectedPrice >= 0
+                        {`Selected ${budgetCurrency}${Number.isFinite(selectedPrice) && selectedPrice >= 0
                           ? selectedPrice.toLocaleString("en-IN")
                           : "0"
                           }`}
@@ -309,7 +326,7 @@ export function PriceCompareScreen({
                             key={platform}
                             platform={platform}
                             price={platformPrice}
-                            currency={userBudget.currency}
+                            currency={budgetCurrency}
                             isSelected={selectedPlatform === platform}
                             isCheapest={cheapestPlatform === platform}
                             onSelect={(nextPlatform) =>
@@ -331,11 +348,11 @@ export function PriceCompareScreen({
         <div className="price-total-card" aria-live="polite">
           <div className="price-total-main-row">
             <p className="price-total-label">Current Cart Total</p>
-            <p className="price-total-value">{`${userBudget.currency}${cartTotal.toLocaleString("en-IN")}`}</p>
+            <p className="price-total-value">{`${budgetCurrency}${cartTotal.toLocaleString("en-IN")}`}</p>
           </div>
           {totalSavings > 0 ? (
             <p className="price-total-savings">
-              {`Savings ${userBudget.currency}${totalSavings.toLocaleString("en-IN")}`}
+              {`Savings ${budgetCurrency}${totalSavings.toLocaleString("en-IN")}`}
             </p>
           ) : null}
         </div>
