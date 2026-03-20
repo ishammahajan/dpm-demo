@@ -8,6 +8,7 @@ import { Toast } from "./components/Toast";
 import { demoModeEnabled, platforms } from "./data/constants";
 import { fallbackMealData } from "./data/fallbackMeal";
 import { MealPlanScreen } from "./screens/MealPlanScreen";
+import { HomeScreen } from "./screens/HomeScreen";
 import { OrderConfirmScreen } from "./screens/OrderConfirmScreen";
 import { PantryCheckScreen } from "./screens/PantryCheckScreen";
 import { PriceCompareScreen } from "./screens/PriceCompareScreen";
@@ -1391,10 +1392,14 @@ function App() {
     "--heading-text": theme.colors.textHeading,
   };
 
+  const shouldHideGlobalTopBar =
+    !hasOnboarded &&
+    (currentScreen === "home" || currentScreen === "onboarding");
+
   return (
     <div className="app-shell" style={appTokenStyles}>
       <div className="mobile-frame">
-        <AppTopBar userName="Ananya" />
+        {shouldHideGlobalTopBar ? null : <AppTopBar userName="Ananya" />}
         <div
           className="demo-live-region"
           role="status"
@@ -1447,13 +1452,11 @@ function App() {
               custom={transitionDirection}
             >
               {currentScreen === "home" && !hasOnboarded ? (
-                <section className="screen-placeholder" aria-label="Home screen">
-                  <h2>Welcome to HealthifyCart</h2>
-                  <p>Home entry point placeholder. Start onboarding to generate your plan.</p>
-                  <button type="button" onClick={() => toOnboardingFromHome()}>
-                    Start Onboarding
-                  </button>
-                </section>
+                <HomeScreen
+                  calorieTarget={userPreferences.calorieTarget}
+                  membershipLabel="Premium"
+                  onGenerateMealPlan={toOnboardingFromHome}
+                />
               ) : currentScreen === "onboarding" && !hasOnboarded ? (
                 <section
                   className="screen-placeholder"
@@ -1554,7 +1557,15 @@ function App() {
           </AnimatePresence>
         </main>
         <Toast message={toastMessage} isVisible={Boolean(toastMessage)} />
-        {hasOnboarded ? <BottomNav activeTab="cart" /> : null}
+        {!hasOnboarded && currentScreen === "home" ? (
+          <BottomNav
+            activeTab="home"
+            variant="home"
+            onPlansClick={toOnboardingFromHome}
+          />
+        ) : hasOnboarded ? (
+          <BottomNav activeTab="cart" />
+        ) : null}
       </div>
     </div>
   );

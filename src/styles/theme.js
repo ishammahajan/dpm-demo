@@ -28,6 +28,14 @@ export const bottomNavItems = [
   { id: "profile", label: "Profile" },
 ];
 
+export const homeBottomNavItems = [
+  { id: "home", label: "Home" },
+  { id: "snap", label: "Snap" },
+  { id: "add", label: "+", isFab: true },
+  { id: "plans", label: "Plans" },
+  { id: "streaks", label: "Streaks" },
+];
+
 export function getDisplayDate(date = new Date()) {
   return date.toLocaleDateString("en-IN", {
     day: "2-digit",
