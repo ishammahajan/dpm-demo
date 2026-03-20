@@ -12,19 +12,7 @@ import { IngredientPreview } from "../components/IngredientPreview";
 import { MealTypePicker } from "../components/MealTypePicker";
 import { PrimaryCTA } from "../components/PrimaryCTA";
 
-const MIN_PLANNING_DAYS = 3;
-const MAX_PLANNING_DAYS = 7;
 const CUSTOM_PREFERENCE_INPUT_ID = "meal-custom-preference-input";
-
-function clampDayCount(dayCount) {
-  const parsedDayCount = Number.parseInt(String(dayCount), 10);
-
-  if (!Number.isFinite(parsedDayCount)) {
-    return MIN_PLANNING_DAYS;
-  }
-
-  return Math.min(MAX_PLANNING_DAYS, Math.max(MIN_PLANNING_DAYS, parsedDayCount));
-}
 
 function formatMacroValue(value, unit) {
   if (!Number.isFinite(value)) {
@@ -81,14 +69,12 @@ export function MealPlanScreen({
   isGenerating = false,
   isFallbackOnlyMode = false,
   isDemoModeEnabled = true,
-  selectedDayCount = 3,
   primaryCtaLabel = "Get Ingredients",
   isPresentationModeActive = false,
   presentationStatusLabel = "",
   onStartPresentationMode = () => { },
   onCancelPresentationMode = () => { },
   onQuickPick = () => { },
-  onDayCountChange = () => { },
   onCustomGenerate = () => { },
   onPrimaryCtaClick = () => { },
 }) {
@@ -111,10 +97,6 @@ export function MealPlanScreen({
   const [expandedDayCardKey, setExpandedDayCardKey] = useState("");
   const [isCustomInputOpen, setIsCustomInputOpen] = useState(false);
   const [customPreference, setCustomPreference] = useState("");
-
-  const safeDayCount = useMemo(() => {
-    return clampDayCount(selectedDayCount);
-  }, [selectedDayCount]);
 
   const trimmedCustomPreference = customPreference.trim();
 
@@ -141,34 +123,6 @@ export function MealPlanScreen({
     setExpandedDayCardKey((previousDayKey) =>
       previousDayKey === dayKey ? "" : dayKey,
     );
-  }
-
-  function handleDaySliderChange(event) {
-    onDayCountChange(clampDayCount(event.target.value), {
-      source: "day-slider",
-    });
-  }
-
-  function handleDaySliderCommit(event) {
-    onDayCountChange(clampDayCount(event.target.value), {
-      source: "day-slider",
-      commit: true,
-    });
-  }
-
-  function handleDaySliderKeyUp(event) {
-    if (
-      event.key !== "ArrowLeft" &&
-      event.key !== "ArrowRight" &&
-      event.key !== "ArrowUp" &&
-      event.key !== "ArrowDown" &&
-      event.key !== "Home" &&
-      event.key !== "End"
-    ) {
-      return;
-    }
-
-    handleDaySliderCommit(event);
   }
 
   function handleCustomGenerate() {
@@ -198,7 +152,7 @@ export function MealPlanScreen({
             <p className="screen-note">
               {isFallbackOnlyMode
                 ? "Fallback mode is active. Add your API key to regenerate plans."
-                : "Pick a style, tune plan days, and expand each day for details."}
+                : "Pick a style and expand each day for details."}
             </p>
           </div>
 
@@ -247,35 +201,6 @@ export function MealPlanScreen({
             </button>
           </div>
         ) : null}
-
-        <section className="meal-generation-controls" aria-label="Plan controls">
-          <div className="meal-day-slider-wrap">
-            <div className="meal-day-slider-copy">
-              <p className="meal-day-slider-label">Duration</p>
-              <p className="meal-day-slider-value" aria-live="polite">
-                Plan for {safeDayCount} days
-              </p>
-            </div>
-            <input
-              type="range"
-              id="meal-day-range"
-              className="meal-day-slider"
-              min={MIN_PLANNING_DAYS}
-              max={MAX_PLANNING_DAYS}
-              step="1"
-              value={safeDayCount}
-              onChange={handleDaySliderChange}
-              onPointerUp={handleDaySliderCommit}
-              onKeyUp={handleDaySliderKeyUp}
-              aria-label="Select meal plan day count"
-              disabled={isGenerating}
-            />
-            <div className="meal-day-slider-scale" aria-hidden="true">
-              <span>{MIN_PLANNING_DAYS}</span>
-              <span>{MAX_PLANNING_DAYS}</span>
-            </div>
-          </div>
-        </section>
 
         <section className="meal-day-overview" aria-label="Daily meal overview">
           <div className="meal-day-overview-head">

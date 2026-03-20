@@ -28,7 +28,6 @@ const DEFAULT_PLANNING_DAYS = 3;
 const MIN_ONBOARDING_CALORIES = 1200;
 const MAX_ONBOARDING_CALORIES = 3000;
 const ONBOARDING_HANDOFF_DELAY_MS = 850;
-const DAY_COUNT_GENERATION_DEBOUNCE_MS = 360;
 const DEFAULT_USER_PREFERENCES = {
   dietaryPreference: "Vegetarian",
   calorieTarget: 1800,
@@ -570,7 +569,7 @@ function App() {
   const [selectedDayCount, setSelectedDayCount] = useState(
     DEFAULT_PLANNING_DAYS,
   );
-  const [generationPreference, setGenerationPreference] = useState("");
+  const [, setGenerationPreference] = useState("");
   const [toastMessage, setToastMessage] = useState("");
   const [presentationModeState, setPresentationModeState] = useState(() => ({
     ...INITIAL_PRESENTATION_MODE_STATE,
@@ -581,12 +580,6 @@ function App() {
   const presentationTimeoutIdsRef = useRef([]);
   const presentationExecutedStepRef = useRef(-1);
   const presentationActionHandlersRef = useRef(null);
-  const dayCountGenerationTimeoutIdRef = useRef(null);
-  const pendingDayCountGenerationInputRef = useRef({
-    preference: "",
-    dayCount: DEFAULT_PLANNING_DAYS,
-    source: "manual",
-  });
 
   const clearOrderLifecycleTimers = useCallback(() => {
     orderLifecycleTimeoutIdsRef.current.forEach((timeoutId) => {
@@ -602,15 +595,6 @@ function App() {
     });
 
     presentationTimeoutIdsRef.current = [];
-  }, []);
-
-  const clearDayCountGenerationTimer = useCallback(() => {
-    if (dayCountGenerationTimeoutIdRef.current === null) {
-      return;
-    }
-
-    window.clearTimeout(dayCountGenerationTimeoutIdRef.current);
-    dayCountGenerationTimeoutIdRef.current = null;
   }, []);
 
   const stopPresentationMode = useCallback(
@@ -659,13 +643,8 @@ function App() {
     return () => {
       clearOrderLifecycleTimers();
       clearPresentationTimers();
-      clearDayCountGenerationTimer();
     };
-  }, [
-    clearDayCountGenerationTimer,
-    clearOrderLifecycleTimers,
-    clearPresentationTimers,
-  ]);
+  }, [clearOrderLifecycleTimers, clearPresentationTimers]);
 
   useEffect(() => {
     if (currentScreen === "order-confirm") {
@@ -824,7 +803,6 @@ function App() {
       return;
     }
 
-    clearDayCountGenerationTimer();
     setActiveQuickPick(normalizedLabel);
     setGenerationPreference(normalizedLabel);
 
@@ -837,66 +815,10 @@ function App() {
     );
   }
 
-  function handleDayCountChange(nextDayCount, options = {}) {
-    const normalizedDayCount = clampPlanningDayCount(nextDayCount);
-    const resolvedPreference =
-      typeof options.preference === "string"
-        ? options.preference.trim()
-        : generationPreference;
-    const hasPendingDebouncedGeneration =
-      dayCountGenerationTimeoutIdRef.current !== null;
-
-    if (!isPresentationInteraction(options)) {
-      stopPresentationMode("manual-interaction");
-    }
-
-    if (
-      normalizedDayCount === selectedDayCount &&
-      !hasPendingDebouncedGeneration
-    ) {
-      return;
-    }
-
-    if (normalizedDayCount !== selectedDayCount) {
-      setSelectedDayCount(normalizedDayCount);
-    }
-
-    pendingDayCountGenerationInputRef.current = {
-      preference: resolvedPreference,
-      dayCount: normalizedDayCount,
-      source: options.source,
-    };
-
-    const triggerGeneration = () => {
-      const pendingInput = pendingDayCountGenerationInputRef.current;
-
-      runMealGeneration(
-        {
-          preference: pendingInput.preference,
-          dayCount: pendingInput.dayCount,
-        },
-        { source: pendingInput.source },
-      );
-    };
-
-    clearDayCountGenerationTimer();
-
-    if (options.commit) {
-      triggerGeneration();
-      return;
-    }
-
-    dayCountGenerationTimeoutIdRef.current = window.setTimeout(() => {
-      dayCountGenerationTimeoutIdRef.current = null;
-      triggerGeneration();
-    }, DAY_COUNT_GENERATION_DEBOUNCE_MS);
-  }
-
   function handleCustomGenerate(preference, options = {}) {
     const normalizedPreference =
       typeof preference === "string" ? preference.trim() : "";
 
-    clearDayCountGenerationTimer();
     setActiveQuickPick("");
     setGenerationPreference(normalizedPreference);
 
@@ -1237,7 +1159,6 @@ function App() {
     }
 
     clearPresentationTimers();
-    clearDayCountGenerationTimer();
     presentationExecutedStepRef.current = -1;
 
     resetDownstreamFlowState();
@@ -1585,7 +1506,6 @@ function App() {
                   isGenerating={isGenerating}
                   isFallbackOnlyMode={IS_FALLBACK_ONLY_MODE}
                   isDemoModeEnabled={isDemoModeEnabled}
-                  selectedDayCount={selectedDayCount}
                   isPresentationModeActive={presentationModeState.isActive}
                   presentationStatusLabel={
                     activePresentationStepMeta?.statusLabel ?? ""
@@ -1593,7 +1513,6 @@ function App() {
                   onStartPresentationMode={startPresentationMode}
                   onCancelPresentationMode={cancelPresentationMode}
                   onQuickPick={handleQuickPick}
-                  onDayCountChange={handleDayCountChange}
                   onCustomGenerate={handleCustomGenerate}
                   primaryCtaLabel={primaryCtaLabel}
                   onPrimaryCtaClick={toPantryCheck}
@@ -1641,7 +1560,6 @@ function App() {
                   isGenerating={isGenerating}
                   isFallbackOnlyMode={IS_FALLBACK_ONLY_MODE}
                   isDemoModeEnabled={isDemoModeEnabled}
-                  selectedDayCount={selectedDayCount}
                   isPresentationModeActive={presentationModeState.isActive}
                   presentationStatusLabel={
                     activePresentationStepMeta?.statusLabel ?? ""
@@ -1649,7 +1567,6 @@ function App() {
                   onStartPresentationMode={startPresentationMode}
                   onCancelPresentationMode={cancelPresentationMode}
                   onQuickPick={handleQuickPick}
-                  onDayCountChange={handleDayCountChange}
                   onCustomGenerate={handleCustomGenerate}
                   primaryCtaLabel={primaryCtaLabel}
                   onPrimaryCtaClick={toPantryCheck}
