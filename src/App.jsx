@@ -9,6 +9,7 @@ import { demoModeEnabled, platforms } from "./data/constants";
 import { fallbackMealData } from "./data/fallbackMeal";
 import { MealPlanScreen } from "./screens/MealPlanScreen";
 import { HomeScreen } from "./screens/HomeScreen";
+import { OnboardingFlow } from "./screens/OnboardingFlow";
 import { OrderConfirmScreen } from "./screens/OrderConfirmScreen";
 import { PantryCheckScreen } from "./screens/PantryCheckScreen";
 import { PriceCompareScreen } from "./screens/PriceCompareScreen";
@@ -24,6 +25,9 @@ const QUICK_PICKER_OPTIONS = [
 const MIN_PLANNING_DAYS = 3;
 const MAX_PLANNING_DAYS = 7;
 const DEFAULT_PLANNING_DAYS = 3;
+const MIN_ONBOARDING_CALORIES = 1200;
+const MAX_ONBOARDING_CALORIES = 3000;
+const ONBOARDING_HANDOFF_DELAY_MS = 850;
 const DAY_COUNT_GENERATION_DEBOUNCE_MS = 360;
 const DEFAULT_USER_PREFERENCES = {
   dietaryPreference: "Vegetarian",
@@ -137,6 +141,50 @@ function clampPlanningDayCount(dayCount) {
   }
 
   return Math.min(MAX_PLANNING_DAYS, Math.max(MIN_PLANNING_DAYS, parsedDayCount));
+}
+
+function clampCalorieTarget(calorieTarget) {
+  const parsedCalorieTarget = Number.parseInt(String(calorieTarget), 10);
+
+  if (!Number.isFinite(parsedCalorieTarget)) {
+    return DEFAULT_USER_PREFERENCES.calorieTarget;
+  }
+
+  return Math.min(
+    MAX_ONBOARDING_CALORIES,
+    Math.max(MIN_ONBOARDING_CALORIES, parsedCalorieTarget),
+  );
+}
+
+function normalizeMonthlyBudget(monthlyBudget) {
+  const parsedMonthlyBudget = Number.parseInt(String(monthlyBudget), 10);
+
+  if (!Number.isFinite(parsedMonthlyBudget) || parsedMonthlyBudget <= 0) {
+    return DEFAULT_USER_PREFERENCES.monthlyBudget;
+  }
+
+  return parsedMonthlyBudget;
+}
+
+function normalizeOnboardingPreferences(preferences) {
+  const dietaryPreference =
+    typeof preferences?.dietaryPreference === "string" &&
+      preferences.dietaryPreference.trim().length > 0
+      ? preferences.dietaryPreference.trim()
+      : DEFAULT_USER_PREFERENCES.dietaryPreference;
+  const macroPriority =
+    typeof preferences?.macroPriority === "string" &&
+      preferences.macroPriority.trim().length > 0
+      ? preferences.macroPriority.trim()
+      : DEFAULT_USER_PREFERENCES.macroPriority;
+
+  return {
+    dietaryPreference,
+    calorieTarget: clampCalorieTarget(preferences?.calorieTarget),
+    macroPriority,
+    durationDays: clampPlanningDayCount(preferences?.durationDays),
+    monthlyBudget: normalizeMonthlyBudget(preferences?.monthlyBudget),
+  };
 }
 
 function createPantrySelections(ingredients) {
@@ -872,6 +920,21 @@ function App() {
     navigateToScreen("meal-plan", options);
   }
 
+  async function handleOnboardingSubmit(preferences) {
+    const normalizedPreferences = normalizeOnboardingPreferences(preferences);
+
+    await new Promise((resolve) => {
+      window.setTimeout(resolve, ONBOARDING_HANDOFF_DELAY_MS);
+    });
+
+    setUserPreferences((previousPreferences) => ({
+      ...previousPreferences,
+      ...normalizedPreferences,
+    }));
+    setSelectedDayCount(clampPlanningDayCount(normalizedPreferences.durationDays));
+    handleOnboardingComplete();
+  }
+
   function resetDownstreamFlowState() {
     clearOrderLifecycleTimers();
     setPantrySelections(createPantrySelections(mealData.ingredients));
@@ -1458,23 +1521,10 @@ function App() {
                   onGenerateMealPlan={toOnboardingFromHome}
                 />
               ) : currentScreen === "onboarding" && !hasOnboarded ? (
-                <section
-                  className="screen-placeholder"
-                  aria-label="Onboarding screen"
-                >
-                  <h2>Onboarding Placeholder</h2>
-                  <p>
-                    Preference defaults: {userPreferences.dietaryPreference},
-                    {" "}
-                    {userPreferences.calorieTarget} kcal, {userPreferences.macroPriority},
-                    {" "}
-                    {userPreferences.durationDays} days, Rs.{" "}
-                    {userPreferences.monthlyBudget}/month.
-                  </p>
-                  <button type="button" onClick={() => handleOnboardingComplete()}>
-                    Continue to Meal Plan
-                  </button>
-                </section>
+                <OnboardingFlow
+                  initialPreferences={userPreferences}
+                  onSubmit={handleOnboardingSubmit}
+                />
               ) : currentScreen === "meal-plan" ? (
                 <MealPlanScreen
                   mealData={mealData}
