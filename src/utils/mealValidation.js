@@ -1,5 +1,3 @@
-import { platforms } from "../data/constants";
-
 const MIN_PLAN_DAYS = 3;
 const MAX_PLAN_DAYS = 7;
 
@@ -15,13 +13,18 @@ function isNonEmptyString(value) {
   return typeof value === "string" && value.trim().length > 0;
 }
 
-function hasPlatformPrices(prices) {
-  if (!isObject(prices)) {
+function hasValidBrands(brands) {
+  if (!Array.isArray(brands) || brands.length === 0) {
     return false;
   }
 
-  return platforms.every(
-    (platform) => Number.isFinite(prices[platform]) && prices[platform] >= 0,
+  return brands.every(
+    (brand) =>
+      isObject(brand) &&
+      typeof brand.name === "string" &&
+      typeof brand.qty === "string" &&
+      Number.isFinite(brand.price) &&
+      brand.price >= 0,
   );
 }
 
@@ -35,7 +38,7 @@ function isValidSwap(swap) {
     typeof swap.name === "string" &&
     typeof swap.qty === "string" &&
     typeof swap.reason === "string" &&
-    hasPlatformPrices(swap.prices) &&
+    hasValidBrands(swap.brands) &&
     Number.isFinite(swap.savings)
   );
 }
@@ -147,7 +150,7 @@ export function hasMinimumMealStructure(payload) {
       !isNonEmptyString(ingredient.name) ||
       !isNonEmptyString(ingredient.qty) ||
       typeof ingredient.inPantry !== "boolean" ||
-      !hasPlatformPrices(ingredient.prices) ||
+      !hasValidBrands(ingredient.brands) ||
       !isValidSwap(ingredient.swap ?? null)
     );
   });
