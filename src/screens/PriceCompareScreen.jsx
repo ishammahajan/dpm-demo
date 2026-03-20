@@ -290,8 +290,8 @@ export function PriceCompareScreen({
                       </div>
                       <p className="price-selected-summary">
                         {`Selected ${userBudget.currency}${Number.isFinite(selectedPrice) && selectedPrice >= 0
-                            ? selectedPrice.toLocaleString("en-IN")
-                            : "0"
+                          ? selectedPrice.toLocaleString("en-IN")
+                          : "0"
                           }`}
                       </p>
                     </div>

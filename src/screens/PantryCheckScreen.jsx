@@ -56,9 +56,9 @@ function getUniqueIngredients(ingredients) {
 export function PantryCheckScreen({
   mealData = {},
   pantrySelections = {},
-  onPantryToggle = () => {},
-  onBack = () => {},
-  onComparePrices = () => {},
+  onPantryToggle = () => { },
+  onBack = () => { },
+  onComparePrices = () => { },
 }) {
   const ingredients = getUniqueIngredients(mealData?.ingredients);
   const planLabel = getReadablePlanLabel(mealData);
