@@ -743,16 +743,23 @@ function App() {
       typeof options.preference === "string"
         ? options.preference.trim()
         : generationPreference;
+    const hasPendingDebouncedGeneration =
+      dayCountGenerationTimeoutIdRef.current !== null;
 
     if (!isPresentationInteraction(options)) {
       stopPresentationMode("manual-interaction");
     }
 
-    if (normalizedDayCount === selectedDayCount) {
+    if (
+      normalizedDayCount === selectedDayCount &&
+      !hasPendingDebouncedGeneration
+    ) {
       return;
     }
 
-    setSelectedDayCount(normalizedDayCount);
+    if (normalizedDayCount !== selectedDayCount) {
+      setSelectedDayCount(normalizedDayCount);
+    }
 
     pendingDayCountGenerationInputRef.current = {
       preference: resolvedPreference,

@@ -302,6 +302,7 @@ body {
 
 .quick-picker-row {
   display: flex;
+  align-items: center;
   gap: 8px;
   overflow-x: auto;
   padding-bottom: 4px;
@@ -349,42 +350,46 @@ body {
   border-style: dashed;
 }
 
-.meal-generation-controls {
-  border: 1px solid #d6e4d9;
-  border-radius: 14px;
-  background: #f8fcf9;
-  padding: 10px;
-  display: grid;
-  gap: 10px;
-}
-
-.meal-day-stepper-row {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 10px;
-}
-
-.meal-day-stepper-label {
-  margin: 0;
-  font-size: 12px;
-  font-weight: 700;
-  color: #334155;
-}
-
-.meal-day-stepper-controls {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-}
-
-.meal-day-stepper-value {
-  margin: 0;
-  min-width: 58px;
-  text-align: center;
-  font-size: 12px;
-  font-weight: 700;
+.quick-picker-plus-chip {
+  width: 32px;
+  height: 32px;
+  flex-shrink: 0;
+  border: 1px solid #b7d8be;
+  border-radius: 50%;
+  background: #f3fbf5;
   color: #14532d;
+  font-size: 18px;
+  line-height: 1;
+  display: grid;
+  place-items: center;
+  cursor: pointer;
+  transition:
+    border-color var(--motion-duration-ui) var(--motion-ease-standard),
+    background-color var(--motion-duration-ui) var(--motion-ease-standard),
+    transform var(--motion-duration-fast) var(--motion-ease-standard),
+    box-shadow var(--motion-duration-ui) var(--motion-ease-standard);
+}
+
+.quick-picker-plus-chip:hover {
+  border-color: #82d190;
+  background: #e9f8ec;
+  transform: translateY(-1px);
+}
+
+.quick-picker-plus-chip.is-active {
+  border-color: #67c278;
+  background: #dff5e4;
+  box-shadow: 0 6px 16px rgba(17, 24, 39, 0.09);
+}
+
+.quick-picker-plus-chip:focus-visible {
+  outline: 2px solid #2db544;
+  outline-offset: 2px;
+}
+
+.quick-picker-plus-chip:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
 }
 
 .meal-custom-generate-row {
@@ -393,20 +398,304 @@ body {
   gap: 8px;
 }
 
-.meal-custom-generate-input {
+.meal-custom-input-shell {
   min-width: 0;
   flex: 1;
   border: 1px solid #cbd5e1;
   border-radius: var(--pill-radius);
-  padding: 8px 10px;
+  padding: 0 10px;
   background: #fff;
-  color: #1f2937;
-  font-size: 12px;
+  color: #64748b;
+  display: flex;
+  align-items: center;
+  gap: 7px;
 }
 
-.meal-custom-generate-input:focus-visible {
+.meal-custom-input-shell:focus-within {
+  border-color: #8ad198;
+  box-shadow: 0 0 0 2px rgba(45, 181, 68, 0.16);
+}
+
+.meal-custom-generate-input {
+  min-width: 0;
+  flex: 1;
+  border: none;
+  background: transparent;
+  color: #1f2937;
+  font-size: 12px;
+  padding: 9px 0;
+}
+
+.meal-custom-generate-input:focus {
+  outline: none;
+}
+
+.meal-custom-generate-button {
+  flex-shrink: 0;
+}
+
+.meal-generation-controls {
+  border: 1px solid #d6e4d9;
+  border-radius: 14px;
+  background: #f8fcf9;
+  padding: 12px;
+  display: grid;
+  gap: 8px;
+}
+
+.meal-day-slider-wrap {
+  display: grid;
+  gap: 8px;
+}
+
+.meal-day-slider-copy {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+
+.meal-day-slider-label {
+  margin: 0;
+  font-size: 12px;
+  font-weight: 700;
+  color: #334155;
+  text-transform: uppercase;
+  letter-spacing: 0.4px;
+}
+
+.meal-day-slider-value {
+  margin: 0;
+  font-size: 12px;
+  font-weight: 700;
+  color: #14532d;
+}
+
+.meal-day-slider {
+  width: 100%;
+  margin: 0;
+  accent-color: #2db544;
+}
+
+.meal-day-slider::-webkit-slider-runnable-track {
+  height: 6px;
+  border-radius: var(--pill-radius);
+  background: linear-gradient(90deg, #bde9c7 0%, #d7e8de 100%);
+}
+
+.meal-day-slider::-webkit-slider-thumb {
+  -webkit-appearance: none;
+  appearance: none;
+  width: 18px;
+  height: 18px;
+  border-radius: 50%;
+  border: 2px solid #fff;
+  background: #2db544;
+  box-shadow: 0 2px 8px rgba(22, 101, 52, 0.35);
+  margin-top: -6px;
+}
+
+.meal-day-slider::-moz-range-track {
+  height: 6px;
+  border-radius: var(--pill-radius);
+  background: linear-gradient(90deg, #bde9c7 0%, #d7e8de 100%);
+}
+
+.meal-day-slider::-moz-range-thumb {
+  width: 18px;
+  height: 18px;
+  border-radius: 50%;
+  border: 2px solid #fff;
+  background: #2db544;
+  box-shadow: 0 2px 8px rgba(22, 101, 52, 0.35);
+}
+
+.meal-day-slider-scale {
+  display: flex;
+  justify-content: space-between;
+  font-size: 11px;
+  color: #64748b;
+}
+
+.meal-day-overview {
+  border: 1px solid #d9e5ef;
+  border-radius: 16px;
+  background: #f8fbff;
+  padding: 10px;
+  display: grid;
+  gap: 10px;
+}
+
+.meal-day-overview-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.meal-day-overview-title {
+  margin: 0;
+  font-size: 13px;
+  font-weight: 700;
+  color: #1f2937;
+}
+
+.meal-day-overview-count {
+  margin: 0;
+  border-radius: var(--pill-radius);
+  border: 1px solid #cedbec;
+  background: #fff;
+  padding: 4px 8px;
+  font-size: 11px;
+  font-weight: 700;
+  color: #334155;
+}
+
+.meal-day-empty {
+  margin: 0;
+  font-size: 13px;
+  color: #64748b;
+}
+
+.meal-day-cards-scroll {
+  display: grid;
+  gap: 8px;
+  max-height: 266px;
+  overflow-y: auto;
+  padding-right: 2px;
+}
+
+.meal-day-card {
+  border: 1px solid #d8e3ef;
+  border-radius: 14px;
+  background: #fff;
+}
+
+.meal-day-card-trigger {
+  width: 100%;
+  border: none;
+  background: transparent;
+  padding: 10px;
+  text-align: left;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  cursor: pointer;
+}
+
+.meal-day-card-trigger:focus-visible {
   outline: 2px solid #2db544;
-  outline-offset: 1px;
+  outline-offset: -1px;
+}
+
+.meal-day-card-main {
+  min-width: 0;
+}
+
+.meal-day-card-title {
+  margin: 0;
+  font-size: 11px;
+  font-weight: 700;
+  color: #166534;
+  text-transform: uppercase;
+  letter-spacing: 0.4px;
+}
+
+.meal-day-card-meal {
+  margin: 3px 0 0;
+  font-size: 13px;
+  font-weight: 600;
+  color: #1f2937;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.meal-day-card-meta {
+  flex-shrink: 0;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.meal-day-card-calories {
+  margin: 0;
+  font-size: 12px;
+  font-weight: 700;
+  color: #0f172a;
+}
+
+.meal-day-card-chevron {
+  color: #64748b;
+  transition: transform var(--motion-duration-ui) var(--motion-ease-standard);
+}
+
+.meal-day-card.is-expanded .meal-day-card-chevron {
+  transform: rotate(180deg);
+}
+
+.meal-day-card-details {
+  border-top: 1px solid #e2e8f0;
+  padding: 10px;
+  display: grid;
+  gap: 10px;
+}
+
+.meal-day-macro-grid {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+}
+
+.meal-day-macro-item {
+  border: 1px solid #e5e7eb;
+  border-radius: 12px;
+  padding: 8px;
+  background: #fafcff;
+}
+
+.meal-day-macro-label {
+  margin: 0;
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  font-size: 11px;
+  color: #64748b;
+}
+
+.meal-day-macro-value {
+  margin: 4px 0 0;
+  font-size: 13px;
+  font-weight: 700;
+  color: #0f172a;
+}
+
+.meal-day-ingredient-title {
+  margin: 0;
+  font-size: 11px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.4px;
+  color: #334155;
+}
+
+.meal-day-ingredient-list {
+  margin: 0;
+  padding-left: 18px;
+  display: grid;
+  gap: 4px;
+  font-size: 12px;
+  color: #334155;
+}
+
+.meal-day-ingredient-fallback {
+  margin: 0;
+  font-size: 12px;
+  color: #64748b;
 }
 
 .meal-card {

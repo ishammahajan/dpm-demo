@@ -2,6 +2,9 @@ export function MealTypePicker({
   options = [],
   activeOption = "",
   onSelect = () => {},
+  onAddCustom = () => {},
+  isCustomInputOpen = false,
+  customInputControlsId = undefined,
   isGenerating = false,
   className = "",
 }) {
@@ -28,6 +31,20 @@ export function MealTypePicker({
           </button>
         );
       })}
+
+      <button
+        type="button"
+        className={`quick-picker-plus-chip${
+          isCustomInputOpen ? " is-active" : ""
+        }`}
+        onClick={onAddCustom}
+        aria-label="Add custom meal preference"
+        aria-expanded={isCustomInputOpen}
+        aria-controls={customInputControlsId}
+        disabled={isGenerating}
+      >
+        +
+      </button>
     </div>
   );
 }
