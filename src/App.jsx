@@ -20,6 +20,10 @@ const QUICK_PICKER_OPTIONS = [
   "Low Carb Snack",
   "Quick 15-min Meal",
 ];
+const MIN_PLANNING_DAYS = 3;
+const MAX_PLANNING_DAYS = 7;
+const DEFAULT_PLANNING_DAYS = 3;
+const DAY_COUNT_GENERATION_DEBOUNCE_MS = 360;
 
 const IS_FALLBACK_ONLY_MODE = OPENROUTER_API_KEY.trim().length === 0;
 const FALLBACK_MODE_MESSAGE =
@@ -114,6 +118,16 @@ const screenTransitionVariants = {
     },
   }),
 };
+
+function clampPlanningDayCount(dayCount) {
+  const parsedDayCount = Number.parseInt(String(dayCount), 10);
+
+  if (!Number.isFinite(parsedDayCount)) {
+    return DEFAULT_PLANNING_DAYS;
+  }
+
+  return Math.min(MAX_PLANNING_DAYS, Math.max(MIN_PLANNING_DAYS, parsedDayCount));
+}
 
 function createPantrySelections(ingredients) {
   if (!Array.isArray(ingredients)) {
@@ -487,6 +501,10 @@ function App() {
   }));
   const [isGenerating, setIsGenerating] = useState(false);
   const [activeQuickPick, setActiveQuickPick] = useState("");
+  const [selectedDayCount, setSelectedDayCount] = useState(
+    DEFAULT_PLANNING_DAYS,
+  );
+  const [generationPreference, setGenerationPreference] = useState("");
   const [toastMessage, setToastMessage] = useState("");
   const [presentationModeState, setPresentationModeState] = useState(() => ({
     ...INITIAL_PRESENTATION_MODE_STATE,
@@ -497,6 +515,12 @@ function App() {
   const presentationTimeoutIdsRef = useRef([]);
   const presentationExecutedStepRef = useRef(-1);
   const presentationActionHandlersRef = useRef(null);
+  const dayCountGenerationTimeoutIdRef = useRef(null);
+  const pendingDayCountGenerationInputRef = useRef({
+    preference: "",
+    dayCount: DEFAULT_PLANNING_DAYS,
+    source: "manual",
+  });
 
   const clearOrderLifecycleTimers = useCallback(() => {
     orderLifecycleTimeoutIdsRef.current.forEach((timeoutId) => {
@@ -512,6 +536,15 @@ function App() {
     });
 
     presentationTimeoutIdsRef.current = [];
+  }, []);
+
+  const clearDayCountGenerationTimer = useCallback(() => {
+    if (dayCountGenerationTimeoutIdRef.current === null) {
+      return;
+    }
+
+    window.clearTimeout(dayCountGenerationTimeoutIdRef.current);
+    dayCountGenerationTimeoutIdRef.current = null;
   }, []);
 
   const stopPresentationMode = useCallback(
@@ -560,8 +593,13 @@ function App() {
     return () => {
       clearOrderLifecycleTimers();
       clearPresentationTimers();
+      clearDayCountGenerationTimer();
     };
-  }, [clearOrderLifecycleTimers, clearPresentationTimers]);
+  }, [
+    clearDayCountGenerationTimer,
+    clearOrderLifecycleTimers,
+    clearPresentationTimers,
+  ]);
 
   useEffect(() => {
     if (currentScreen === "order-confirm") {
@@ -633,37 +671,141 @@ function App() {
     };
   }, [toastMessage]);
 
-  async function handleQuickPick(label) {
-    stopPresentationMode("manual-interaction");
-    setActiveQuickPick(label);
+  const runMealGeneration = useCallback(
+    async (
+      { preference = "", dayCount = DEFAULT_PLANNING_DAYS } = {},
+      options = {},
+    ) => {
+      if (!isPresentationInteraction(options)) {
+        stopPresentationMode("manual-interaction");
+      }
 
-    if (IS_FALLBACK_ONLY_MODE) {
-      setToastMessage(FALLBACK_MODE_MESSAGE);
-      return;
-    }
-
-    const requestId = latestRequestRef.current + 1;
-    latestRequestRef.current = requestId;
-    setIsGenerating(true);
-
-    try {
-      const result = await generateMealPlan(label);
-
-      if (requestId !== latestRequestRef.current) {
+      if (IS_FALLBACK_ONLY_MODE) {
+        setToastMessage(FALLBACK_MODE_MESSAGE);
         return;
       }
 
-      if (result.success && result.data) {
-        setMealData(result.data);
-      } else {
-        setToastMessage(GENERATION_FAILURE_MESSAGE);
+      const normalizedPreference =
+        typeof preference === "string" ? preference.trim() : "";
+      const normalizedDayCount = clampPlanningDayCount(dayCount);
+
+      const requestId = latestRequestRef.current + 1;
+      latestRequestRef.current = requestId;
+      setIsGenerating(true);
+
+      try {
+        const result = await generateMealPlan({
+          preference: normalizedPreference,
+          dayCount: normalizedDayCount,
+        });
+
+        if (requestId !== latestRequestRef.current) {
+          return;
+        }
+
+        if (result.success && result.data) {
+          setMealData(result.data);
+        } else {
+          setToastMessage(GENERATION_FAILURE_MESSAGE);
+        }
+      } finally {
+        if (requestId === latestRequestRef.current) {
+          setIsGenerating(false);
+        }
       }
-    } finally {
-      if (requestId === latestRequestRef.current) {
-        setIsGenerating(false);
-      }
+    },
+    [stopPresentationMode],
+  );
+
+  function handleQuickPick(label, options = {}) {
+    const normalizedLabel = typeof label === "string" ? label.trim() : "";
+
+    if (!normalizedLabel) {
+      return;
     }
+
+    clearDayCountGenerationTimer();
+    setActiveQuickPick(normalizedLabel);
+    setGenerationPreference(normalizedLabel);
+
+    runMealGeneration(
+      {
+        preference: normalizedLabel,
+        dayCount: selectedDayCount,
+      },
+      options,
+    );
   }
+
+  function handleDayCountChange(nextDayCount, options = {}) {
+    const normalizedDayCount = clampPlanningDayCount(nextDayCount);
+    const resolvedPreference =
+      typeof options.preference === "string"
+        ? options.preference.trim()
+        : generationPreference;
+
+    if (!isPresentationInteraction(options)) {
+      stopPresentationMode("manual-interaction");
+    }
+
+    if (normalizedDayCount === selectedDayCount) {
+      return;
+    }
+
+    setSelectedDayCount(normalizedDayCount);
+
+    pendingDayCountGenerationInputRef.current = {
+      preference: resolvedPreference,
+      dayCount: normalizedDayCount,
+      source: options.source,
+    };
+
+    const triggerGeneration = () => {
+      const pendingInput = pendingDayCountGenerationInputRef.current;
+
+      runMealGeneration(
+        {
+          preference: pendingInput.preference,
+          dayCount: pendingInput.dayCount,
+        },
+        { source: pendingInput.source },
+      );
+    };
+
+    clearDayCountGenerationTimer();
+
+    if (options.commit) {
+      triggerGeneration();
+      return;
+    }
+
+    dayCountGenerationTimeoutIdRef.current = window.setTimeout(() => {
+      dayCountGenerationTimeoutIdRef.current = null;
+      triggerGeneration();
+    }, DAY_COUNT_GENERATION_DEBOUNCE_MS);
+  }
+
+  function handleCustomGenerate(preference, options = {}) {
+    const normalizedPreference =
+      typeof preference === "string" ? preference.trim() : "";
+
+    clearDayCountGenerationTimer();
+    setActiveQuickPick("");
+    setGenerationPreference(normalizedPreference);
+
+    runMealGeneration(
+      {
+        preference: normalizedPreference,
+        dayCount: selectedDayCount,
+      },
+      options,
+    );
+  }
+
+  const primaryCtaLabel = useMemo(
+    () => `Get Ingredients for ${selectedDayCount} Days`,
+    [selectedDayCount],
+  );
 
   function navigateToScreen(nextScreen, options = {}) {
     if (!isPresentationInteraction(options)) {
@@ -940,6 +1082,7 @@ function App() {
     }
 
     clearPresentationTimers();
+    clearDayCountGenerationTimer();
     presentationExecutedStepRef.current = -1;
 
     resetDownstreamFlowState();
@@ -1272,6 +1415,7 @@ function App() {
                   isGenerating={isGenerating}
                   isFallbackOnlyMode={IS_FALLBACK_ONLY_MODE}
                   isDemoModeEnabled={isDemoModeEnabled}
+                  selectedDayCount={selectedDayCount}
                   isPresentationModeActive={presentationModeState.isActive}
                   presentationStatusLabel={
                     activePresentationStepMeta?.statusLabel ?? ""
@@ -1279,6 +1423,9 @@ function App() {
                   onStartPresentationMode={startPresentationMode}
                   onCancelPresentationMode={cancelPresentationMode}
                   onQuickPick={handleQuickPick}
+                  onDayCountChange={handleDayCountChange}
+                  onCustomGenerate={handleCustomGenerate}
+                  primaryCtaLabel={primaryCtaLabel}
                   onPrimaryCtaClick={toPantryCheck}
                 />
               ) : currentScreen === "pantry-check" ? (
@@ -1324,6 +1471,7 @@ function App() {
                   isGenerating={isGenerating}
                   isFallbackOnlyMode={IS_FALLBACK_ONLY_MODE}
                   isDemoModeEnabled={isDemoModeEnabled}
+                  selectedDayCount={selectedDayCount}
                   isPresentationModeActive={presentationModeState.isActive}
                   presentationStatusLabel={
                     activePresentationStepMeta?.statusLabel ?? ""
@@ -1331,6 +1479,9 @@ function App() {
                   onStartPresentationMode={startPresentationMode}
                   onCancelPresentationMode={cancelPresentationMode}
                   onQuickPick={handleQuickPick}
+                  onDayCountChange={handleDayCountChange}
+                  onCustomGenerate={handleCustomGenerate}
+                  primaryCtaLabel={primaryCtaLabel}
                   onPrimaryCtaClick={toPantryCheck}
                 />
               )}

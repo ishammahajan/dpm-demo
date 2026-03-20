@@ -349,6 +349,66 @@ body {
   border-style: dashed;
 }
 
+.meal-generation-controls {
+  border: 1px solid #d6e4d9;
+  border-radius: 14px;
+  background: #f8fcf9;
+  padding: 10px;
+  display: grid;
+  gap: 10px;
+}
+
+.meal-day-stepper-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+
+.meal-day-stepper-label {
+  margin: 0;
+  font-size: 12px;
+  font-weight: 700;
+  color: #334155;
+}
+
+.meal-day-stepper-controls {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.meal-day-stepper-value {
+  margin: 0;
+  min-width: 58px;
+  text-align: center;
+  font-size: 12px;
+  font-weight: 700;
+  color: #14532d;
+}
+
+.meal-custom-generate-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.meal-custom-generate-input {
+  min-width: 0;
+  flex: 1;
+  border: 1px solid #cbd5e1;
+  border-radius: var(--pill-radius);
+  padding: 8px 10px;
+  background: #fff;
+  color: #1f2937;
+  font-size: 12px;
+}
+
+.meal-custom-generate-input:focus-visible {
+  outline: 2px solid #2db544;
+  outline-offset: 1px;
+}
+
 .meal-card {
   position: relative;
   overflow: hidden;
