@@ -8,36 +8,45 @@ import {
 import { hasMinimumMealStructure } from "../utils/mealValidation";
 
 const SYSTEM_PROMPT = `You are a meal planning AI for the Indian health app HealthifyMe.
-Generate a single meal plan with ingredients and grocery pricing data.
+Generate a multi-day meal plan with aggregated ingredients and grocery pricing data.
 
 RULES:
+- The user will provide a requested day count N. N must be between 3 and 7.
+- Return exactly N entries in "days" and each day must have a distinct meal.
+- The "days" array must use day numbers starting at 1 and increasing by 1 (1..N).
+- Return one deduplicated aggregated "ingredients" list for the full plan.
+- Deduplicate ingredient names case-insensitively after trimming whitespace.
 - All prices must be in Indian Rupees (₹), realistic for Indian grocery markets in 2025
-- Include 6-10 ingredients total
-- Mark 3-5 common pantry staples as inPantry: true (spices, oils, salt, rice, dal, etc.)
+- Mark common pantry staples as inPantry: true (spices, oils, salt, rice, dal, etc.)
 - The remaining ingredients should be inPantry: false (things users need to buy)
 - Prices must vary slightly across platforms (Blinkit, Zepto, Swiggy) — never identical
-- Exactly ONE ingredient that is inPantry: false must have a "swap" object — this should be the most expensive buyable ingredient, and the swap should be a significantly cheaper nutritional equivalent
+- Exactly ONE ingredient that is inPantry: false must have a "swap" object — it must be the most expensive buyable ingredient in the aggregated list, and the swap should be a significantly cheaper nutritional equivalent
 - The swap savings must be calculated correctly (cheapest platform price of original minus cheapest platform price of swap)
-- Ria messages should be specific to the meal and ingredients generated
+- Return exactly 3 Ria messages in riaMessages that reference multi-day pantry context and the aggregated plan
 
 Respond with ONLY valid JSON, no markdown fences, no preamble. Use this exact schema:`;
 
 const JSON_SCHEMA = `{
-  "meal": {
-    "name": "string — Indian or healthy meal name",
-    "mealType": "Breakfast | Lunch | Dinner | Snack",
-    "time": "string — suggested time like 8:00 PM",
-    "calories": number,
-    "protein": number,
-    "carbs": number,
-    "fat": number,
-    "prepTime": "string like 25 mins",
-    "tags": ["string array — 2-3 tags like High Protein, Low Carb, Vegetarian"]
-  },
+  "days": [
+    {
+      "day": number,
+      "meal": {
+        "name": "string — Indian or healthy meal name",
+        "mealType": "Breakfast | Lunch | Dinner | Snack",
+        "time": "string — suggested time like 8:00 PM",
+        "calories": number,
+        "protein": number,
+        "carbs": number,
+        "fat": number,
+        "prepTime": "string like 25 mins",
+        "tags": ["string array — 2-3 tags like High Protein, Low Carb, Vegetarian"]
+      }
+    }
+  ],
   "ingredients": [
     {
       "id": number,
-      "name": "string",
+      "name": "string — aggregated ingredient name unique in this list",
       "qty": "string like 200g or 1 medium",
       "category": "dairy | grain | vegetable | fruit | protein | spice | oil | legume",
       "inPantry": boolean,
@@ -57,6 +66,10 @@ const JSON_SCHEMA = `{
     "orderConfirmation": "string — Ria confirming auto-log with calorie update"
   }
 }`;
+
+const MIN_PLAN_DAYS = 3;
+const MAX_PLAN_DAYS = 7;
+const DEFAULT_PLAN_DAYS = 3;
 
 function stripMarkdownFences(content) {
   const fencedBlock = content.match(/```(?:json)?\s*([\s\S]*?)\s*```/i);
@@ -99,6 +112,63 @@ function parseJsonContent(content) {
   }
 
   return null;
+}
+
+function normalizeDayCount(dayCount) {
+  const parsedDayCount = Number.parseInt(String(dayCount), 10);
+
+  if (!Number.isFinite(parsedDayCount)) {
+    return DEFAULT_PLAN_DAYS;
+  }
+
+  return Math.min(MAX_PLAN_DAYS, Math.max(MIN_PLAN_DAYS, parsedDayCount));
+}
+
+function normalizeGenerationInput(userPreferenceOrOptions, dayCount) {
+  if (
+    userPreferenceOrOptions &&
+    typeof userPreferenceOrOptions === "object" &&
+    !Array.isArray(userPreferenceOrOptions)
+  ) {
+    const preference =
+      typeof userPreferenceOrOptions.preference === "string"
+        ? userPreferenceOrOptions.preference.trim()
+        : "";
+
+    return {
+      preference,
+      dayCount: normalizeDayCount(userPreferenceOrOptions.dayCount),
+    };
+  }
+
+  if (typeof userPreferenceOrOptions === "number") {
+    return {
+      preference: "",
+      dayCount: normalizeDayCount(userPreferenceOrOptions),
+    };
+  }
+
+  return {
+    preference:
+      typeof userPreferenceOrOptions === "string"
+        ? userPreferenceOrOptions.trim()
+        : "",
+    dayCount: normalizeDayCount(dayCount),
+  };
+}
+
+function buildUserMessage(preference, dayCount) {
+  const preferenceClause = preference
+    ? `Preference: ${preference}`
+    : "Preference: healthy Indian meals across the full plan";
+
+  return [
+    `Generate a ${dayCount}-day Indian meal plan.`,
+    `Return exactly ${dayCount} days in the days array.`,
+    "Each day must have a distinct meal and day numbers should be 1..N.",
+    "Return one aggregated deduplicated ingredients list for all days.",
+    preferenceClause,
+  ].join("\n");
 }
 
 function getCompletionContent(responsePayload) {
@@ -163,10 +233,15 @@ function logAiError(message, details) {
   console.error(`[HealthifyCart AI] ${message}`, details);
 }
 
-export async function generateMealPlan(userPreference = "") {
-  const userMessage = userPreference
-    ? `Generate a meal plan for: ${userPreference}`
-    : "Generate a healthy Indian dinner meal plan";
+export async function generateMealPlan(userPreferenceOrOptions = "", dayCount) {
+  const normalizedInput = normalizeGenerationInput(
+    userPreferenceOrOptions,
+    dayCount,
+  );
+  const userMessage = buildUserMessage(
+    normalizedInput.preference,
+    normalizedInput.dayCount,
+  );
 
   if (!OPENROUTER_API_KEY) {
     logAiWarn("Skipping request because API key is missing.");
@@ -176,7 +251,8 @@ export async function generateMealPlan(userPreference = "") {
   try {
     logAiInfo("Starting meal generation request.", {
       model: MODEL,
-      preference: userPreference || "default",
+      preference: normalizedInput.preference || "default",
+      dayCount: normalizedInput.dayCount,
       reasoning: OPENROUTER_REASONING,
     });
 
@@ -194,7 +270,7 @@ export async function generateMealPlan(userPreference = "") {
         ],
         reasoning: OPENROUTER_REASONING,
         temperature: 0.7,
-        max_tokens: 1500,
+        max_tokens: 2200,
       }),
     });
 
