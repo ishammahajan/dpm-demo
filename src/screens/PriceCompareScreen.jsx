@@ -209,8 +209,6 @@ export function PriceCompareScreen({
     return runningSavings + Math.max(resolvedLineItem.savings, 0);
   }, 0);
 
-  const projectedMonthlySpend = budgetSpentSoFar + cartTotal;
-
   const selectedPlatformCount = resolvedCartLineItems.filter(
     (lineItem) => lineItem.hadExplicitPlatformSelection,
   ).length;
@@ -227,7 +225,7 @@ export function PriceCompareScreen({
 
         <BudgetBar
           className="price-compare-budget"
-          spent={projectedMonthlySpend}
+          spent={budgetSpentSoFar}
           limit={budgetLimit}
           currency={budgetCurrency}
           label="Projected Monthly Grocery Spend"

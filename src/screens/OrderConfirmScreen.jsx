@@ -203,7 +203,6 @@ export function OrderConfirmScreen({
 			confirmedCartSummary.itemCount >= 0
 			? confirmedCartSummary.itemCount
 			: lineItems.length;
-	const projectedMonthlySpend = budgetSpentSoFar + cartTotal;
 	const recommendedPlatform = getRecommendedCheckoutPlatform(
 		confirmedCartSummary,
 		lineItems,
@@ -238,7 +237,7 @@ export function OrderConfirmScreen({
 
 				<BudgetBar
 					className="order-confirm-budget"
-					spent={projectedMonthlySpend}
+					spent={budgetSpentSoFar}
 					limit={budgetLimit}
 					currency={budgetCurrency}
 					label="Projected Monthly Grocery Spend"

@@ -103,7 +103,6 @@ export function PantryCheckScreen({
       runningTotal + getCheapestPrice(ingredient?.prices),
     0,
   );
-  const projectedMonthlySpend = budgetSpentSoFar + estimatedBuyTotal;
 
   return (
     <section className="meal-screen pantry-screen">
@@ -116,7 +115,7 @@ export function PantryCheckScreen({
         </div>
 
         <BudgetBar
-          spent={projectedMonthlySpend}
+          spent={budgetSpentSoFar}
           limit={budgetLimit}
           currency={budgetCurrency}
           label="Projected Monthly Grocery Spend"
