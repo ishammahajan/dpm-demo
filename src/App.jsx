@@ -7,8 +7,8 @@ import { BottomNav } from "./components/BottomNav";
 import { Toast } from "./components/Toast";
 import {
   budgetDefaults,
+  deliveryPartner,
   demoModeEnabled,
-  platforms,
 } from "./data/constants";
 import { fallbackMealData } from "./data/fallbackMeal";
 import { MealPlanScreen } from "./screens/MealPlanScreen";
@@ -104,7 +104,7 @@ const PRESENTATION_STEP_ANNOTATIONS = {
   "screen-2":
     "Pantry gap check: we mark what's already at home so only truly missing ingredients go into the cart.",
   "screen-3":
-    "Price intelligence: compare live platform totals and apply the smart swap to save money without losing nutrition.",
+    "Price intelligence: compare live brand options and apply the smart swap to save money without losing nutrition.",
   "screen-4":
     "Confirmation payoff: place the order, celebrate, and let Ria auto-log the meal progress for the user.",
 };
@@ -241,58 +241,61 @@ function deriveBuyIngredientIds(ingredients, pantrySelections) {
   }, []);
 }
 
-function createIngredientPricesById(ingredients) {
+function createIngredientBrandsById(ingredients) {
   if (!Array.isArray(ingredients)) {
     return {};
   }
 
-  return ingredients.reduce((pricesById, ingredient) => {
+  return ingredients.reduce((brandsById, ingredient) => {
     const ingredientId = ingredient?.id;
 
     if (ingredientId === undefined || ingredientId === null) {
-      return pricesById;
+      return brandsById;
     }
 
     const key = String(ingredientId);
-    const prices = ingredient?.prices;
+    const brands = ingredient?.brands;
 
-    pricesById[key] = prices && typeof prices === "object" ? prices : {};
-    return pricesById;
+    brandsById[key] = Array.isArray(brands) ? brands : [];
+    return brandsById;
   }, {});
 }
 
-function getCheapestPlatform(prices) {
-  const defaultPlatform = platforms[0] ?? "blinkit";
+function getCheapestBrandIndex(brands) {
+  if (!Array.isArray(brands) || brands.length === 0) {
+    return 0;
+  }
 
-  const cheapestPlatform = platforms.reduce(
-    (currentCheapestPlatform, platform) => {
-      const currentPrice = prices?.[platform];
+  const cheapestBrand = brands.reduce((currentCheapestBrand, brand, index) => {
+    const currentPrice = brand?.price;
 
-      if (!Number.isFinite(currentPrice) || currentPrice < 0) {
-        return currentCheapestPlatform;
-      }
+    if (!Number.isFinite(currentPrice) || currentPrice < 0) {
+      return currentCheapestBrand;
+    }
 
-      if (
-        currentCheapestPlatform === null ||
-        currentPrice < currentCheapestPlatform.price
-      ) {
-        return { platform, price: currentPrice };
-      }
+    if (
+      currentCheapestBrand === null ||
+      currentPrice < currentCheapestBrand.price
+    ) {
+      return { index, price: currentPrice };
+    }
 
-      return currentCheapestPlatform;
-    },
-    null,
-  );
+    return currentCheapestBrand;
+  }, null);
 
-  return cheapestPlatform?.platform ?? defaultPlatform;
+  return cheapestBrand?.index ?? 0;
 }
 
-function isValidPlatformSelection(platform, prices) {
-  if (typeof platform !== "string") {
+function isValidBrandSelection(brandIndex, brands) {
+  if (!Number.isInteger(brandIndex)) {
     return false;
   }
 
-  const selectedPrice = prices?.[platform];
+  if (!Array.isArray(brands) || brandIndex < 0 || brandIndex >= brands.length) {
+    return false;
+  }
+
+  const selectedPrice = brands?.[brandIndex]?.price;
   return Number.isFinite(selectedPrice) && selectedPrice >= 0;
 }
 
@@ -301,23 +304,67 @@ function hasValidSwapData(swap) {
     return false;
   }
 
-  return Boolean(swap.prices && typeof swap.prices === "object");
+  return Array.isArray(swap.brands) && normalizeBrands(swap.brands).length > 0;
 }
 
-function normalizePlatformPrices(prices) {
-  if (!prices || typeof prices !== "object") {
-    return {};
+function normalizeBrands(brands) {
+  if (!Array.isArray(brands)) {
+    return [];
   }
 
-  return platforms.reduce((normalizedPrices, platform) => {
-    const price = prices?.[platform];
-
-    if (Number.isFinite(price) && price >= 0) {
-      normalizedPrices[platform] = price;
+  return brands.reduce((normalizedBrands, brand) => {
+    if (!brand || typeof brand !== "object") {
+      return normalizedBrands;
     }
 
-    return normalizedPrices;
-  }, {});
+    const price = brand?.price;
+    const name =
+      typeof brand?.name === "string" && brand.name.trim().length > 0
+        ? brand.name.trim()
+        : "";
+    const qty =
+      typeof brand?.qty === "string" && brand.qty.trim().length > 0
+        ? brand.qty.trim()
+        : "";
+
+    if (name && qty && Number.isFinite(price) && price >= 0) {
+      normalizedBrands.push({
+        name,
+        qty,
+        price,
+      });
+    }
+
+    return normalizedBrands;
+  }, []);
+}
+
+function normalizeLegacyPlatformPricesToBrands(platformPrices, fallbackQty) {
+  if (!platformPrices || typeof platformPrices !== "object") {
+    return [];
+  }
+
+  const resolvedQty =
+    typeof fallbackQty === "string" && fallbackQty.trim().length > 0
+      ? fallbackQty
+      : "Qty not available";
+
+  return Object.entries(platformPrices).reduce((brands, [name, price]) => {
+    if (
+      typeof name === "string" &&
+      name.trim().length > 0 &&
+      Number.isFinite(price) &&
+      price >= 0
+    ) {
+      brands.push({
+        name: name.trim(),
+        qty: resolvedQty,
+        price,
+      });
+    }
+
+    return brands;
+  }, []);
 }
 
 function normalizeConfirmedLineItems(lineItems) {
@@ -331,22 +378,54 @@ function normalizeConfirmedLineItems(lineItems) {
     }
 
     const ingredientId = String(lineItem.ingredientId);
-    const normalizedPlatformPrices = normalizePlatformPrices(
-      lineItem?.platformPrices,
+    const normalizedBrands = normalizeBrands(lineItem?.brands);
+    const resolvedBrands =
+      normalizedBrands.length > 0
+        ? normalizedBrands
+        : normalizeLegacyPlatformPricesToBrands(
+          lineItem?.platformPrices,
+          lineItem?.ingredientQty,
+        );
+    const hasExplicitBrandSelection = isValidBrandSelection(
+      lineItem?.selectedBrandIndex,
+      resolvedBrands,
     );
-    const selectedPlatform = isValidPlatformSelection(
-      lineItem?.selectedPlatform,
-      normalizedPlatformPrices,
-    )
-      ? lineItem.selectedPlatform
-      : getCheapestPlatform(normalizedPlatformPrices);
-    const selectedPrice = normalizedPlatformPrices?.[selectedPlatform];
+    const resolvedSelectedBrandIndex = hasExplicitBrandSelection
+      ? lineItem.selectedBrandIndex
+      : getCheapestBrandIndex(resolvedBrands);
+    const selectedBrand = resolvedBrands[resolvedSelectedBrandIndex];
+    const selectedPrice = selectedBrand?.price;
+    const fallbackSelectedPrice =
+      Number.isFinite(lineItem?.selectedPrice) && lineItem.selectedPrice >= 0
+        ? lineItem.selectedPrice
+        : 0;
     const safeSelectedPrice =
-      Number.isFinite(selectedPrice) && selectedPrice >= 0 ? selectedPrice : 0;
+      Number.isFinite(selectedPrice) && selectedPrice >= 0
+        ? selectedPrice
+        : fallbackSelectedPrice;
+    const selectedBrandName =
+      typeof selectedBrand?.name === "string" && selectedBrand.name.trim().length > 0
+        ? selectedBrand.name
+        : typeof lineItem?.selectedBrandName === "string" &&
+            lineItem.selectedBrandName.trim().length > 0
+          ? lineItem.selectedBrandName
+          : "Brand";
     const swapSavings =
       Number.isFinite(lineItem?.swapSavings) && lineItem.swapSavings > 0
         ? lineItem.swapSavings
         : 0;
+    const normalizedSwapBrands = normalizeBrands(lineItem?.swap?.brands);
+    const resolvedSwapBrands =
+      normalizedSwapBrands.length > 0
+        ? normalizedSwapBrands
+        : normalizeLegacyPlatformPricesToBrands(
+          lineItem?.swap?.prices,
+          lineItem?.swap?.qty,
+        );
+    const hasResolvedSwapData =
+      lineItem?.swap &&
+      typeof lineItem.swap === "object" &&
+      resolvedSwapBrands.length > 0;
 
     normalizedLineItems.push({
       ingredientId,
@@ -370,16 +449,17 @@ function normalizeConfirmedLineItems(lineItems) {
           lineItem.originalIngredientQty.trim().length > 0
           ? lineItem.originalIngredientQty
           : "Qty not available",
-      selectedPlatform,
+      selectedBrandIndex: resolvedSelectedBrandIndex,
+      selectedBrandName,
       selectedPrice: safeSelectedPrice,
-      platformPrices: normalizedPlatformPrices,
+      brands: resolvedBrands,
       isSwapApplied: Boolean(lineItem?.isSwapApplied),
       swapSavings,
-      swap: hasValidSwapData(lineItem?.swap)
+      swap: hasResolvedSwapData
         ? {
           name: lineItem.swap.name,
           qty: lineItem.swap.qty,
-          prices: normalizePlatformPrices(lineItem.swap.prices),
+          brands: resolvedSwapBrands,
           savings:
             Number.isFinite(lineItem.swap.savings) && lineItem.swap.savings > 0
               ? lineItem.swap.savings
@@ -395,7 +475,7 @@ function normalizeConfirmedLineItems(lineItems) {
 function createPresentationCartSummary({
   ingredients,
   buyIngredientIds,
-  selectedPlatformsByIngredientId,
+  selectedBrandByIngredientId,
   swapAcceptanceByIngredientId,
 }) {
   const safeIngredients = Array.isArray(ingredients) ? ingredients : [];
@@ -427,16 +507,17 @@ function createPresentationCartSummary({
     const canApplySwap = isSwapAccepted && hasValidSwapData(swap);
     const resolvedName = canApplySwap ? swap?.name : ingredient?.name;
     const resolvedQty = canApplySwap ? swap?.qty : ingredient?.qty;
-    const normalizedPlatformPrices = normalizePlatformPrices(
-      canApplySwap ? swap?.prices : ingredient?.prices,
+    const normalizedBrands = normalizeBrands(
+      canApplySwap ? swap?.brands : ingredient?.brands,
     );
-    const selectedPlatform = isValidPlatformSelection(
-      selectedPlatformsByIngredientId?.[key],
-      normalizedPlatformPrices,
+    const selectedBrandIndex = isValidBrandSelection(
+      selectedBrandByIngredientId?.[key],
+      normalizedBrands,
     )
-      ? selectedPlatformsByIngredientId[key]
-      : getCheapestPlatform(normalizedPlatformPrices);
-    const selectedPrice = normalizedPlatformPrices?.[selectedPlatform];
+      ? selectedBrandByIngredientId[key]
+      : getCheapestBrandIndex(normalizedBrands);
+    const selectedBrand = normalizedBrands[selectedBrandIndex];
+    const selectedPrice = selectedBrand?.price;
     const safeSelectedPrice =
       Number.isFinite(selectedPrice) && selectedPrice >= 0 ? selectedPrice : 0;
 
@@ -458,9 +539,14 @@ function createPresentationCartSummary({
         typeof ingredient?.qty === "string" && ingredient.qty.trim().length > 0
           ? ingredient.qty
           : "Qty not available",
-      selectedPlatform,
+      selectedBrandIndex,
+      selectedBrandName:
+        typeof selectedBrand?.name === "string" &&
+          selectedBrand.name.trim().length > 0
+          ? selectedBrand.name
+          : "Brand",
       selectedPrice: safeSelectedPrice,
-      platformPrices: normalizedPlatformPrices,
+      brands: normalizedBrands,
       isSwapApplied: canApplySwap,
       swapSavings:
         canApplySwap && Number.isFinite(swap?.savings) && swap.savings > 0
@@ -470,7 +556,7 @@ function createPresentationCartSummary({
         ? {
           name: swap.name,
           qty: swap.qty,
-          prices: normalizePlatformPrices(swap.prices),
+          brands: normalizeBrands(swap.brands),
           savings:
             Number.isFinite(swap.savings) && swap.savings > 0
               ? swap.savings
@@ -494,10 +580,10 @@ function createPresentationCartSummary({
     return runningSavings + Math.max(lineItem.swapSavings, 0);
   }, 0);
 
-  const selectedPlatformSnapshot = lineItems.reduce(
-    (platformSelections, lineItem) => {
-      platformSelections[lineItem.ingredientId] = lineItem.selectedPlatform;
-      return platformSelections;
+  const selectedBrandSnapshot = lineItems.reduce(
+    (brandSelections, lineItem) => {
+      brandSelections[lineItem.ingredientId] = lineItem.selectedBrandIndex;
+      return brandSelections;
     },
     {},
   );
@@ -511,7 +597,7 @@ function createPresentationCartSummary({
     cartTotal,
     totalSavings,
     itemCount: lineItems.length,
-    selectedPlatformsByIngredientId: selectedPlatformSnapshot,
+    selectedBrandByIngredientId: selectedBrandSnapshot,
     swapAcceptanceByIngredientId: swapAcceptanceSnapshot,
     lineItems,
   };
@@ -560,7 +646,7 @@ function App() {
   const [pantrySelections, setPantrySelections] = useState(() =>
     createPantrySelections(fallbackMealData.ingredients),
   );
-  const [selectedPlatformsByIngredientId, setSelectedPlatformsByIngredientId] =
+  const [selectedBrandByIngredientId, setSelectedBrandByIngredientId] =
     useState({});
   const [swapAcceptanceByIngredientId, setSwapAcceptanceByIngredientId] =
     useState({});
@@ -624,8 +710,8 @@ function App() {
     stopPresentationMode("cancelled");
   }
 
-  const ingredientPricesById = useMemo(
-    () => createIngredientPricesById(mealData.ingredients),
+  const ingredientBrandsById = useMemo(
+    () => createIngredientBrandsById(mealData.ingredients),
     [mealData.ingredients],
   );
 
@@ -646,7 +732,7 @@ function App() {
   useEffect(() => {
     clearOrderLifecycleTimers();
     setPantrySelections(createPantrySelections(mealData.ingredients));
-    setSelectedPlatformsByIngredientId({});
+    setSelectedBrandByIngredientId({});
     setSwapAcceptanceByIngredientId({});
     setConfirmedCartSummary(null);
     setOrderLifecycleState({ ...INITIAL_ORDER_LIFECYCLE_STATE });
@@ -684,19 +770,19 @@ function App() {
   }, [currentScreen, clearOrderLifecycleTimers]);
 
   useEffect(() => {
-    setSelectedPlatformsByIngredientId((previousSelections) => {
+    setSelectedBrandByIngredientId((previousSelections) => {
       const nextSelections = {};
 
       buyIngredientIds.forEach((ingredientId) => {
-        const previousPlatform = previousSelections[ingredientId];
-        const prices = ingredientPricesById[ingredientId];
+        const previousBrandIndex = previousSelections[ingredientId];
+        const brands = ingredientBrandsById[ingredientId];
 
-        nextSelections[ingredientId] = isValidPlatformSelection(
-          previousPlatform,
-          prices,
+        nextSelections[ingredientId] = isValidBrandSelection(
+          previousBrandIndex,
+          brands,
         )
-          ? previousPlatform
-          : getCheapestPlatform(prices);
+          ? previousBrandIndex
+          : getCheapestBrandIndex(brands);
       });
 
       return nextSelections;
@@ -713,7 +799,7 @@ function App() {
 
       return nextSelections;
     });
-  }, [buyIngredientIds, ingredientPricesById]);
+  }, [buyIngredientIds, ingredientBrandsById]);
 
   useEffect(() => {
     if (!toastMessage) {
@@ -925,7 +1011,7 @@ function App() {
   function resetDownstreamFlowState() {
     clearOrderLifecycleTimers();
     setPantrySelections(createPantrySelections(mealData.ingredients));
-    setSelectedPlatformsByIngredientId({});
+    setSelectedBrandByIngredientId({});
     setSwapAcceptanceByIngredientId({});
     setConfirmedCartSummary(null);
     setOrderLifecycleState({ ...INITIAL_ORDER_LIFECYCLE_STATE });
@@ -965,7 +1051,7 @@ function App() {
     toPriceCompare(options);
   }
 
-  function handlePlatformSelection(ingredientId, platform, options = {}) {
+  function handleBrandSelection(ingredientId, brandIndex, options = {}) {
     if (!isPresentationInteraction(options)) {
       stopPresentationMode("manual-interaction");
     }
@@ -975,15 +1061,15 @@ function App() {
     }
 
     const key = String(ingredientId);
-    const prices = ingredientPricesById[key];
+    const brands = ingredientBrandsById[key];
 
-    if (!isValidPlatformSelection(platform, prices)) {
+    if (!isValidBrandSelection(brandIndex, brands)) {
       return;
     }
 
-    setSelectedPlatformsByIngredientId((previousSelections) => ({
+    setSelectedBrandByIngredientId((previousSelections) => ({
       ...previousSelections,
-      [key]: platform,
+      [key]: brandIndex,
     }));
   }
 
@@ -1016,11 +1102,12 @@ function App() {
       return;
     }
 
-    const cheapestSwapPlatform = getCheapestPlatform(swap.prices);
+    const swapBrands = normalizeBrands(swap.brands);
+    const cheapestSwapBrandIndex = getCheapestBrandIndex(swapBrands);
 
-    setSelectedPlatformsByIngredientId((previousSelections) => ({
+    setSelectedBrandByIngredientId((previousSelections) => ({
       ...previousSelections,
-      [key]: cheapestSwapPlatform,
+      [key]: cheapestSwapBrandIndex,
     }));
   }
 
@@ -1057,10 +1144,10 @@ function App() {
         ? summary.itemCount
         : normalizedLineItems.length;
 
-    const selectedPlatformSnapshot = normalizedLineItems.reduce(
-      (platformSelections, lineItem) => {
-        platformSelections[lineItem.ingredientId] = lineItem.selectedPlatform;
-        return platformSelections;
+    const selectedBrandSnapshot = normalizedLineItems.reduce(
+      (brandSelections, lineItem) => {
+        brandSelections[lineItem.ingredientId] = lineItem.selectedBrandIndex;
+        return brandSelections;
       },
       {},
     );
@@ -1072,33 +1159,11 @@ function App() {
           swapSavings: lineItem.swapSavings,
           resolvedIngredientName: lineItem.ingredientName,
           resolvedIngredientQty: lineItem.ingredientQty,
-          selectedPlatform: lineItem.selectedPlatform,
+          selectedBrandIndex: lineItem.selectedBrandIndex,
+          selectedBrandName: lineItem.selectedBrandName,
           selectedPrice: lineItem.selectedPrice,
         };
         return swapSelections;
-      },
-      {},
-    );
-
-    const platformSelectionStats = normalizedLineItems.reduce(
-      (selectionStats, lineItem) => {
-        const selectedPlatform = lineItem.selectedPlatform;
-
-        if (!selectedPlatform) {
-          return selectionStats;
-        }
-
-        const previousStats = selectionStats[selectedPlatform] ?? {
-          itemCount: 0,
-          totalPrice: 0,
-        };
-
-        selectionStats[selectedPlatform] = {
-          itemCount: previousStats.itemCount + 1,
-          totalPrice: previousStats.totalPrice + lineItem.selectedPrice,
-        };
-
-        return selectionStats;
       },
       {},
     );
@@ -1108,9 +1173,9 @@ function App() {
       totalSavings: safeSavings,
       itemCount: safeItemCount,
       lineItems: normalizedLineItems,
-      selectedPlatformsByIngredientId: selectedPlatformSnapshot,
+      selectedBrandByIngredientId: selectedBrandSnapshot,
       resolvedSwapByIngredientId: resolvedSwapSnapshot,
-      platformSelectionStats,
+      deliveryPartnerName: deliveryPartner.name,
       confirmedAt: Date.now(),
     });
 
@@ -1119,7 +1184,7 @@ function App() {
     toOrderConfirm(options);
   }
 
-  function handlePlaceOrder(_recommendedPlatform, options = {}) {
+  function handlePlaceOrder(_deliveryPartnerName, options = {}) {
     if (!isPresentationInteraction(options)) {
       stopPresentationMode("manual-interaction");
     }
@@ -1199,13 +1264,13 @@ function App() {
       createPresentationCartSummary({
         ingredients: mealData.ingredients,
         buyIngredientIds,
-        selectedPlatformsByIngredientId,
+        selectedBrandByIngredientId,
         swapAcceptanceByIngredientId,
       }),
     [
       mealData.ingredients,
       buyIngredientIds,
-      selectedPlatformsByIngredientId,
+      selectedBrandByIngredientId,
       swapAcceptanceByIngredientId,
     ],
   );
@@ -1544,11 +1609,9 @@ function App() {
                   mealData={mealData}
                   budget={runtimeBudget}
                   buyIngredientIds={buyIngredientIds}
-                  selectedPlatformsByIngredientId={
-                    selectedPlatformsByIngredientId
-                  }
+                  selectedBrandByIngredientId={selectedBrandByIngredientId}
                   swapAcceptanceByIngredientId={swapAcceptanceByIngredientId}
-                  onPlatformSelect={handlePlatformSelection}
+                  onBrandSelect={handleBrandSelection}
                   onSwapAccept={(ingredientId) =>
                     handleSwapDecision(ingredientId, true)
                   }
