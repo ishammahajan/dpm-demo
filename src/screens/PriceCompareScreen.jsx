@@ -1,13 +1,14 @@
 import { ArrowLeft } from "lucide-react";
+import { BrandOption } from "../components/BrandOption";
 import { BudgetBar } from "../components/BudgetBar";
 import { PrimaryCTA } from "../components/PrimaryCTA";
-import { PlatformPrice } from "../components/PlatformPrice";
 import { RiaBubble } from "../components/RiaBubble";
 import { SwapCard } from "../components/SwapCard";
 import {
   budgetDefaults,
+  deliveryPartner,
   defaultMonthlyBudgetLimit,
-  platforms,
+  estimatedDelivery,
 } from "../data/constants";
 import { getReadablePlanLabel } from "../utils/planLabel";
 
@@ -54,52 +55,95 @@ function getUniqueIngredientIds(ingredientIds) {
   }, []);
 }
 
-function getCheapestPlatform(prices) {
-  const defaultPlatform = platforms[0] ?? "blinkit";
+function normalizeBrands(brands) {
+  if (!Array.isArray(brands)) {
+    return [];
+  }
 
-  const cheapestPlatform = platforms.reduce((currentCheapest, platform) => {
-    const platformPrice = prices?.[platform];
+  return brands.reduce((normalizedBrands, brand) => {
+    if (!brand || typeof brand !== "object") {
+      return normalizedBrands;
+    }
 
-    if (!Number.isFinite(platformPrice) || platformPrice < 0) {
+    const name =
+      typeof brand?.name === "string" && brand.name.trim().length > 0
+        ? brand.name.trim()
+        : "";
+    const qty =
+      typeof brand?.qty === "string" && brand.qty.trim().length > 0
+        ? brand.qty.trim()
+        : "";
+    const price = brand?.price;
+
+    if (name && qty && Number.isFinite(price) && price >= 0) {
+      normalizedBrands.push({
+        name,
+        qty,
+        price,
+      });
+    }
+
+    return normalizedBrands;
+  }, []);
+}
+
+function getCheapestBrandIndex(brands) {
+  if (!Array.isArray(brands) || brands.length === 0) {
+    return 0;
+  }
+
+  const cheapestBrand = brands.reduce((currentCheapest, brand, index) => {
+    const brandPrice = brand?.price;
+
+    if (!Number.isFinite(brandPrice) || brandPrice < 0) {
       return currentCheapest;
     }
 
-    if (!currentCheapest || platformPrice < currentCheapest.price) {
-      return { platform, price: platformPrice };
+    if (!currentCheapest || brandPrice < currentCheapest.price) {
+      return {
+        index,
+        price: brandPrice,
+      };
     }
 
     return currentCheapest;
   }, null);
 
-  return cheapestPlatform?.platform ?? defaultPlatform;
+  return cheapestBrand?.index ?? 0;
 }
 
-function isValidPlatformPrice(platform, prices) {
-  if (typeof platform !== "string") {
+function isValidBrandSelection(brandIndex, brands) {
+  if (!Number.isInteger(brandIndex)) {
     return false;
   }
 
-  const platformPrice = prices?.[platform];
-  return Number.isFinite(platformPrice) && platformPrice >= 0;
+  if (!Array.isArray(brands) || brandIndex < 0 || brandIndex >= brands.length) {
+    return false;
+  }
+
+  const selectedPrice = brands?.[brandIndex]?.price;
+  return Number.isFinite(selectedPrice) && selectedPrice >= 0;
 }
 
 function hasValidSwapData(swap) {
-  return Boolean(
-    swap &&
-    typeof swap === "object" &&
-    swap.prices &&
-    typeof swap.prices === "object",
-  );
+  if (!swap || typeof swap !== "object") {
+    return false;
+  }
+
+  return normalizeBrands(swap.brands).length > 0;
 }
 
 function getResolvedLineItem(ingredient, isSwapAccepted) {
   const swap = ingredient?.swap;
   const canApplySwap = isSwapAccepted && hasValidSwapData(swap);
+  const resolvedBrands = normalizeBrands(
+    canApplySwap ? swap?.brands : ingredient?.brands,
+  );
 
   return {
     name: canApplySwap ? swap.name : ingredient?.name,
     qty: canApplySwap ? swap.qty : ingredient?.qty,
-    prices: canApplySwap ? swap.prices : ingredient?.prices,
+    brands: resolvedBrands,
     isSwapApplied: canApplySwap,
     savings: canApplySwap && Number.isFinite(swap?.savings) ? swap.savings : 0,
   };
@@ -109,13 +153,13 @@ export function PriceCompareScreen({
   mealData = {},
   budget = {},
   buyIngredientIds = [],
-  selectedPlatformsByIngredientId = {},
+  selectedBrandByIngredientId = {},
   swapAcceptanceByIngredientId = {},
-  onPlatformSelect = () => { },
-  onSwapAccept = () => { },
-  onSwapReject = () => { },
-  onConfirmCart = () => { },
-  onBack = () => { },
+  onBrandSelect = () => {},
+  onSwapAccept = () => {},
+  onSwapReject = () => {},
+  onConfirmCart = () => {},
+  onBack = () => {},
 }) {
   const planLabel = getReadablePlanLabel(mealData);
   const swapMessage =
@@ -166,15 +210,16 @@ export function PriceCompareScreen({
   const resolvedCartLineItems = buyIngredients.map(({ key, ingredient }) => {
     const isBuyItemSwapAccepted = Boolean(swapAcceptanceByIngredientId?.[key]);
     const resolvedLineItem = getResolvedLineItem(ingredient, isBuyItemSwapAccepted);
-    const platformPrices =
-      resolvedLineItem.prices && typeof resolvedLineItem.prices === "object"
-        ? resolvedLineItem.prices
-        : {};
-    const selectedPlatform = selectedPlatformsByIngredientId?.[key];
-    const resolvedPlatform = isValidPlatformPrice(selectedPlatform, platformPrices)
-      ? selectedPlatform
-      : getCheapestPlatform(platformPrices);
-    const selectedPrice = platformPrices?.[resolvedPlatform];
+    const { brands } = resolvedLineItem;
+    const selectedBrandIndex = selectedBrandByIngredientId?.[key];
+    const resolvedSelectedBrandIndex = isValidBrandSelection(
+      selectedBrandIndex,
+      brands,
+    )
+      ? selectedBrandIndex
+      : getCheapestBrandIndex(brands);
+    const selectedBrand = brands?.[resolvedSelectedBrandIndex];
+    const selectedPrice = selectedBrand?.price;
     const safeSelectedPrice =
       Number.isFinite(selectedPrice) && selectedPrice >= 0 ? selectedPrice : 0;
 
@@ -182,13 +227,10 @@ export function PriceCompareScreen({
       key,
       ingredient,
       resolvedLineItem,
-      platformPrices,
-      selectedPlatform: resolvedPlatform,
+      brands,
+      selectedBrandIndex: resolvedSelectedBrandIndex,
+      selectedBrandName: selectedBrand?.name ?? "Brand",
       selectedPrice: safeSelectedPrice,
-      hadExplicitPlatformSelection: isValidPlatformPrice(
-        selectedPlatform,
-        platformPrices,
-      ),
     };
   });
 
@@ -208,10 +250,6 @@ export function PriceCompareScreen({
 
     return runningSavings + Math.max(resolvedLineItem.savings, 0);
   }, 0);
-
-  const selectedPlatformCount = resolvedCartLineItems.filter(
-    (lineItem) => lineItem.hadExplicitPlatformSelection,
-  ).length;
 
   return (
     <section className="meal-screen price-compare-screen">
@@ -234,15 +272,19 @@ export function PriceCompareScreen({
         <div className="section-title-wrap">
           <div>
             <p className="screen-kicker">Screen 3</p>
-            <h1 className="screen-title">Price Compare</h1>
+            <h1 className="screen-title">Swiggy Instamart</h1>
             <p className="screen-note">
-              {`Review live prices for ${planLabel} and choose your preferred platform for each item.`}
+              {`Compare brand options for ${planLabel} and pick what fits your budget.`}
             </p>
+            <div className="price-ingredient-swap-meta">
+              <span className="price-swap-applied-pill">{deliveryPartner.name}</span>
+              <span className="price-swap-saved-pill">{`Delivery ${estimatedDelivery}`}</span>
+            </div>
           </div>
         </div>
 
         <p className="pantry-summary-text" aria-live="polite">
-          {`${buyIngredients.length} ingredients to buy, ${selectedPlatformCount} selected platforms, Est. ${budgetCurrency}${cartTotal.toLocaleString("en-IN")}.`}
+          {`${buyIngredients.length} ingredients to buy, Est. ${budgetCurrency}${cartTotal.toLocaleString("en-IN")}.`}
         </p>
 
         {swapCandidate ? (
@@ -276,12 +318,23 @@ export function PriceCompareScreen({
             aria-label="Price comparison by ingredient"
           >
             {resolvedCartLineItems.map((lineItem) => {
-              const { key, resolvedLineItem, platformPrices, selectedPlatform } =
-                lineItem;
+              const {
+                key,
+                resolvedLineItem,
+                brands,
+                selectedBrandIndex,
+                selectedBrandName,
+              } = lineItem;
               const ingredientName = resolvedLineItem.name || "Ingredient";
               const ingredientQty = resolvedLineItem.qty || "Qty not available";
-              const cheapestPlatform = getCheapestPlatform(platformPrices);
-              const selectedPrice = platformPrices?.[selectedPlatform];
+              const cheapestBrandIndex = getCheapestBrandIndex(brands);
+              const selectedPrice = brands?.[selectedBrandIndex]?.price;
+              const safeSelectedPrice =
+                Number.isFinite(selectedPrice) && selectedPrice >= 0
+                  ? selectedPrice
+                  : 0;
+              const hasMultipleBrands = brands.length > 1;
+              const singleBrand = brands[0];
 
               return (
                 <li key={key} className="price-compare-list-item">
@@ -304,36 +357,91 @@ export function PriceCompareScreen({
                         ) : null}
                       </div>
                       <p className="price-selected-summary">
-                        {`Selected ${budgetCurrency}${Number.isFinite(selectedPrice) && selectedPrice >= 0
-                          ? selectedPrice.toLocaleString("en-IN")
-                          : "0"
-                          }`}
+                        {`Selected ${selectedBrandName} · ${budgetCurrency}${safeSelectedPrice.toLocaleString("en-IN")}`}
                       </p>
                     </div>
 
-                    <div
-                      className="platform-price-grid"
-                      role="group"
-                      aria-label={`${ingredientName} platforms`}
-                    >
-                      {platforms.map((platform) => {
-                        const platformPrice = platformPrices?.[platform];
-
-                        return (
-                          <PlatformPrice
-                            key={platform}
-                            platform={platform}
-                            price={platformPrice}
-                            currency={budgetCurrency}
-                            isSelected={selectedPlatform === platform}
-                            isCheapest={cheapestPlatform === platform}
-                            onSelect={(nextPlatform) =>
-                              onPlatformSelect(key, nextPlatform)
-                            }
-                          />
-                        );
-                      })}
-                    </div>
+                    {hasMultipleBrands ? (
+                      <div
+                        className="brand-option-grid"
+                        style={{ display: "grid", gap: "8px" }}
+                        role="group"
+                        aria-label={`${ingredientName} brands`}
+                      >
+                        {brands.map((brand, brandIndex) => {
+                          return (
+                            <BrandOption
+                              key={`${key}-brand-${brand.name}-${brand.qty}`}
+                              brandName={brand.name}
+                              brandQty={brand.qty}
+                              price={brand.price}
+                              currency={budgetCurrency}
+                              isSelected={selectedBrandIndex === brandIndex}
+                              isCheapest={cheapestBrandIndex === brandIndex}
+                              onSelect={() => onBrandSelect(key, brandIndex)}
+                            />
+                          );
+                        })}
+                      </div>
+                    ) : (
+                      <div
+                        className="brand-option-single"
+                        style={{
+                          width: "100%",
+                          borderRadius: "12px",
+                          border: "1px solid #2db544",
+                          background: "#ebf8ee",
+                          color: "#334155",
+                          display: "flex",
+                          alignItems: "center",
+                          justifyContent: "space-between",
+                          gap: "10px",
+                          textAlign: "left",
+                          padding: "9px 10px",
+                        }}
+                        aria-label={`${ingredientName} available brand`}
+                      >
+                        <span style={{ display: "grid", gap: "4px" }}>
+                          <span
+                            style={{
+                              fontSize: "12px",
+                              fontWeight: 700,
+                              color: "#111827",
+                            }}
+                          >
+                            {singleBrand?.name ?? "Brand"}
+                          </span>
+                          {singleBrand?.qty ? (
+                            <span className="brand-option-qty">{singleBrand.qty}</span>
+                          ) : null}
+                          <span style={{ display: "flex", flexWrap: "wrap", gap: "5px" }}>
+                            <span
+                              style={{
+                                borderRadius: "var(--pill-radius)",
+                                border: "1px solid #2db544",
+                                fontSize: "10px",
+                                fontWeight: 700,
+                                color: "#166534",
+                                background: "#ebf8ee",
+                                padding: "2px 7px",
+                              }}
+                            >
+                              Only Option
+                            </span>
+                          </span>
+                        </span>
+                        <span
+                          style={{
+                            marginLeft: "auto",
+                            fontFamily: "var(--font-heading)",
+                            fontSize: "14px",
+                            color: "#0f172a",
+                          }}
+                        >
+                          {`${budgetCurrency}${safeSelectedPrice.toLocaleString("en-IN")}`}
+                        </span>
+                      </div>
+                    )}
                   </article>
                 </li>
               );
@@ -362,10 +470,10 @@ export function PriceCompareScreen({
               cartTotal,
               totalSavings,
               itemCount: buyIngredients.length,
-              selectedPlatformsByIngredientId: resolvedCartLineItems.reduce(
-                (platformSelections, lineItem) => {
-                  platformSelections[lineItem.key] = lineItem.selectedPlatform;
-                  return platformSelections;
+              selectedBrandByIngredientId: resolvedCartLineItems.reduce(
+                (brandSelections, lineItem) => {
+                  brandSelections[lineItem.key] = lineItem.selectedBrandIndex;
+                  return brandSelections;
                 },
                 {},
               ),
@@ -379,7 +487,7 @@ export function PriceCompareScreen({
                 {},
               ),
               lineItems: resolvedCartLineItems.map((lineItem) => {
-                const { ingredient, platformPrices, resolvedLineItem } = lineItem;
+                const { ingredient, brands, resolvedLineItem } = lineItem;
                 const ingredientSwap = ingredient?.swap;
 
                 return {
@@ -388,9 +496,10 @@ export function PriceCompareScreen({
                   ingredientQty: resolvedLineItem.qty || "Qty not available",
                   originalIngredientName: ingredient?.name || "Ingredient",
                   originalIngredientQty: ingredient?.qty || "Qty not available",
-                  selectedPlatform: lineItem.selectedPlatform,
+                  selectedBrandIndex: lineItem.selectedBrandIndex,
+                  selectedBrandName: lineItem.selectedBrandName,
                   selectedPrice: lineItem.selectedPrice,
-                  platformPrices,
+                  brands,
                   isSwapApplied: Boolean(resolvedLineItem.isSwapApplied),
                   swapSavings:
                     Number.isFinite(resolvedLineItem.savings) &&
@@ -401,7 +510,7 @@ export function PriceCompareScreen({
                     ? {
                       name: ingredientSwap.name,
                       qty: ingredientSwap.qty,
-                      prices: ingredientSwap.prices,
+                      brands: normalizeBrands(ingredientSwap.brands),
                       savings:
                         Number.isFinite(ingredientSwap.savings) &&
                           ingredientSwap.savings > 0
