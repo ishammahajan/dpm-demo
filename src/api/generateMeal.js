@@ -8,7 +8,7 @@ import {
 import { hasMinimumMealStructure } from "../utils/mealValidation";
 
 const SYSTEM_PROMPT = `You are a meal planning AI for the Indian health app HealthifyMe.
-Generate a multi-day meal plan with aggregated ingredients and grocery pricing data.
+Generate a multi-day meal plan with aggregated ingredients and Swiggy Instamart brand-level grocery pricing data.
 
 RULES:
 - The user will provide a requested day count N. N must be between 3 and 7.
@@ -19,9 +19,11 @@ RULES:
 - All prices must be in Indian Rupees (₹), realistic for Indian grocery markets in 2025
 - Mark common pantry staples as inPantry: true (spices, oils, salt, rice, dal, etc.)
 - The remaining ingredients should be inPantry: false (things users need to buy)
-- Prices must vary slightly across platforms (Blinkit, Zepto, Swiggy) — never identical
+- Each ingredient must include a "brands" array for Swiggy Instamart with 1-3 brand entries
+- Fresh produce (vegetables, fruits, herbs) must have exactly 1 brand entry
+- Packaged goods (dairy, grains, legumes, oils, spices, proteins) must have 2-3 brand entries with realistic Indian brand names and slightly different prices
 - Exactly ONE ingredient that is inPantry: false must have a "swap" object — it must be the most expensive buyable ingredient in the aggregated list, and the swap should be a significantly cheaper nutritional equivalent
-- The swap savings must be calculated correctly (cheapest platform price of original minus cheapest platform price of swap)
+- The swap savings must be calculated correctly (cheapest original brand price minus cheapest swap brand price)
 - Return exactly 3 Ria messages in riaMessages that reference multi-day pantry context and the aggregated plan
 
 Respond with ONLY valid JSON, no markdown fences, no preamble. Use this exact schema:`;
@@ -50,12 +52,24 @@ const JSON_SCHEMA = `{
       "qty": "string like 200g or 1 medium",
       "category": "dairy | grain | vegetable | fruit | protein | spice | oil | legume",
       "inPantry": boolean,
-      "prices": { "blinkit": number, "zepto": number, "swiggy": number },
+      "brands": [
+        {
+          "name": "string — realistic Swiggy Instamart brand name",
+          "qty": "string — pack size for this brand option",
+          "price": number
+        }
+      ],
       "swap": null OR {
         "name": "string — cheaper alternative",
         "qty": "string",
         "reason": "string — nutritional equivalence explanation",
-        "prices": { "blinkit": number, "zepto": number, "swiggy": number },
+        "brands": [
+          {
+            "name": "string — realistic Swiggy Instamart brand name",
+            "qty": "string — pack size for this brand option",
+            "price": number
+          }
+        ],
         "savings": number
       }
     }
@@ -250,7 +264,8 @@ function buildUserMessage(generationInput) {
     `- Plan duration: ${durationDays} days`,
     `- Monthly grocery budget: Rs. ${monthlyBudget}`,
     userIntentClause,
-    "Keep pricing realistic for Indian grocery platforms (Blinkit, Zepto, Swiggy) in 2025 and avoid identical prices across platforms.",
+    "Use realistic Swiggy Instamart brand names for Indian grocery items in 2025.",
+    "For each ingredient include a brands array with 1-3 entries: fresh produce uses 1 brand, packaged goods use 2-3 brands with slightly different prices.",
   ].join("\n");
 }
 
