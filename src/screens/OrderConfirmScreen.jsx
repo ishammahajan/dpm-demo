@@ -6,9 +6,8 @@ import { PrimaryCTA } from "../components/PrimaryCTA";
 import { RiaBubble } from "../components/RiaBubble";
 import {
 	budgetDefaults,
+	deliveryPartner,
 	defaultMonthlyBudgetLimit,
-	platformDisplayNames,
-	platforms,
 } from "../data/constants";
 import { getReadablePlanLabel } from "../utils/planLabel";
 
@@ -48,97 +47,6 @@ function getSafeTotalSavings(confirmedCartSummary) {
 	}
 
 	return 0;
-}
-
-function getPlatformStats(platformSelectionStats, lineItems) {
-	if (platformSelectionStats && typeof platformSelectionStats === "object") {
-		return platformSelectionStats;
-	}
-
-	return lineItems.reduce((selectionStats, lineItem) => {
-		const selectedPlatform = lineItem?.selectedPlatform;
-		const selectedPrice =
-			Number.isFinite(lineItem?.selectedPrice) && lineItem.selectedPrice >= 0
-				? lineItem.selectedPrice
-				: 0;
-
-		if (!selectedPlatform || typeof selectedPlatform !== "string") {
-			return selectionStats;
-		}
-
-		const previousStats = selectionStats[selectedPlatform] ?? {
-			itemCount: 0,
-			totalPrice: 0,
-		};
-
-		selectionStats[selectedPlatform] = {
-			itemCount: previousStats.itemCount + 1,
-			totalPrice: previousStats.totalPrice + selectedPrice,
-		};
-
-		return selectionStats;
-	}, {});
-}
-
-function getRecommendedCheckoutPlatform(confirmedCartSummary, lineItems) {
-	const defaultPlatform = platforms[0] ?? "blinkit";
-	const platformStats = getPlatformStats(
-		confirmedCartSummary?.platformSelectionStats,
-		lineItems,
-	);
-
-	const recommendedPlatform = platforms.reduce(
-		(bestPlatform, platform) => {
-			const currentStats = platformStats?.[platform] ?? {
-				itemCount: 0,
-				totalPrice: Number.POSITIVE_INFINITY,
-			};
-
-			if (currentStats.itemCount <= 0) {
-				return bestPlatform;
-			}
-
-			if (!bestPlatform) {
-				return {
-					platform,
-					itemCount: currentStats.itemCount,
-					totalPrice: currentStats.totalPrice,
-				};
-			}
-
-			if (currentStats.itemCount > bestPlatform.itemCount) {
-				return {
-					platform,
-					itemCount: currentStats.itemCount,
-					totalPrice: currentStats.totalPrice,
-				};
-			}
-
-			if (
-				currentStats.itemCount === bestPlatform.itemCount &&
-				currentStats.totalPrice < bestPlatform.totalPrice
-			) {
-				return {
-					platform,
-					itemCount: currentStats.itemCount,
-					totalPrice: currentStats.totalPrice,
-				};
-			}
-
-			return bestPlatform;
-		},
-		null,
-	);
-
-	return recommendedPlatform?.platform ?? defaultPlatform;
-}
-
-function getPlatformLabel(platform) {
-	if (typeof platform !== "string") {
-		return "Platform";
-	}
-
-	return platformDisplayNames[platform] ?? platform;
 }
 
 function getOrderLifecycleLabel(orderLifecycleState) {
@@ -203,11 +111,6 @@ export function OrderConfirmScreen({
 			confirmedCartSummary.itemCount >= 0
 			? confirmedCartSummary.itemCount
 			: lineItems.length;
-	const recommendedPlatform = getRecommendedCheckoutPlatform(
-		confirmedCartSummary,
-		lineItems,
-	);
-	const recommendedPlatformLabel = getPlatformLabel(recommendedPlatform);
 	const isPlacingOrder = Boolean(orderLifecycleState?.isPlacingOrder);
 	const isOrderComplete = Boolean(orderLifecycleState?.isOrderComplete);
 	const isConfettiVisible = Boolean(orderLifecycleState?.isConfettiVisible);
@@ -219,7 +122,7 @@ export function OrderConfirmScreen({
 		? "Placing Order..."
 		: isOrderComplete
 			? "Order Placed"
-			: `Place Order on ${recommendedPlatformLabel}`;
+			: `Place Order on ${deliveryPartner.name}`;
 
 	return (
 		<section
@@ -273,7 +176,11 @@ export function OrderConfirmScreen({
 					<ul className="order-confirm-list" aria-label="Final cart items">
 						{lineItems.map((lineItem, index) => {
 							const ingredientId = lineItem?.ingredientId;
-							const selectedPlatform = lineItem?.selectedPlatform;
+							const selectedBrandName =
+								typeof lineItem?.selectedBrandName === "string" &&
+								lineItem.selectedBrandName.trim().length > 0
+									? lineItem.selectedBrandName
+									: "Selected brand";
 							const itemPrice =
 								Number.isFinite(lineItem?.selectedPrice) &&
 									lineItem.selectedPrice >= 0
@@ -309,7 +216,7 @@ export function OrderConfirmScreen({
 
 										<div className="order-confirm-card-meta">
 											<span className="order-platform-pill">
-												{`Platform: ${getPlatformLabel(selectedPlatform)}`}
+											{`Brand: ${selectedBrandName}`}
 											</span>
 											{lineItem?.isSwapApplied ? (
 												<span className="order-swap-pill">Swap Applied</span>
@@ -336,7 +243,7 @@ export function OrderConfirmScreen({
 						</p>
 					</div>
 					<p className="order-platform-recommendation">
-						{`Recommended checkout platform: ${recommendedPlatformLabel}`}
+						{`Delivering via: ${deliveryPartner.name}`}
 					</p>
 					<p className="order-lifecycle-note">
 						{`Order lifecycle state: ${getOrderLifecycleLabel(orderLifecycleState)}`}
@@ -406,7 +313,7 @@ export function OrderConfirmScreen({
 				<PrimaryCTA
 					label={checkoutCtaLabel}
 					disabled={lineItems.length === 0 || isPlacingOrder || isOrderComplete}
-					onClick={() => onPlaceOrder(recommendedPlatform)}
+					onClick={() => onPlaceOrder(deliveryPartner.name)}
 				/>
 				<button
 					type="button"

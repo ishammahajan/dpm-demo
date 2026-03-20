@@ -7,13 +7,16 @@ import { RiaBubble } from "../components/RiaBubble";
 import {
   budgetDefaults,
   defaultMonthlyBudgetLimit,
-  platforms,
 } from "../data/constants";
 import { getReadablePlanLabel } from "../utils/planLabel";
 
-function getCheapestPrice(prices) {
-  const cheapestPrice = platforms.reduce((lowestPrice, platform) => {
-    const currentPrice = prices?.[platform];
+function getCheapestPrice(brands) {
+  if (!Array.isArray(brands)) {
+    return 0;
+  }
+
+  const cheapestPrice = brands.reduce((lowestPrice, brand) => {
+    const currentPrice = brand?.price;
 
     if (!Number.isFinite(currentPrice) || currentPrice < 0) {
       return lowestPrice;
@@ -100,7 +103,7 @@ export function PantryCheckScreen({
   );
   const estimatedBuyTotal = ingredientsToBuy.reduce(
     (runningTotal, ingredient) =>
-      runningTotal + getCheapestPrice(ingredient?.prices),
+      runningTotal + getCheapestPrice(ingredient?.brands),
     0,
   );
 
