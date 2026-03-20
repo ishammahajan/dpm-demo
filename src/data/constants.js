@@ -11,13 +11,12 @@ export const userBudget = {
   ...budgetDefaults,
 };
 
-export const platforms = ["blinkit", "zepto", "swiggy"];
-
-export const platformDisplayNames = {
-  blinkit: "Blinkit",
-  zepto: "Zepto",
-  swiggy: "Swiggy Instamart",
+export const deliveryPartner = {
+  name: "Swiggy Instamart",
+  shortName: "Swiggy",
 };
+
+export const estimatedDelivery = "8-12 mins";
 
 // Toggle this during demos/dev to enable or disable presentation mode UI and autoplay.
 export const demoModeEnabled = false;

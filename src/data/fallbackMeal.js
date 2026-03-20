@@ -50,7 +50,11 @@ export const fallbackMealData = {
       qty: "380g",
       category: "dairy",
       inPantry: false,
-      prices: { blinkit: 240, zepto: 235, swiggy: 248 },
+      brands: [
+        { name: "Amul Fresh Paneer", qty: "400g", price: 248 },
+        { name: "Mother Dairy Paneer", qty: "400g", price: 242 },
+        { name: "Milky Mist Paneer", qty: "400g", price: 255 },
+      ],
       swap: null,
     },
     {
@@ -59,12 +63,20 @@ export const fallbackMealData = {
       qty: "220g",
       category: "grain",
       inPantry: false,
-      prices: { blinkit: 390, zepto: 405, swiggy: 382 },
+      brands: [
+        { name: "Nourish You Quinoa", qty: "500g", price: 382 },
+        { name: "True Elements Quinoa", qty: "500g", price: 399 },
+        { name: "Tata Sampann Quinoa", qty: "500g", price: 410 },
+      ],
       swap: {
         name: "Foxtail Millet",
         qty: "250g",
         reason: "Comparable protein and fiber for grain-based bowls and salads",
-        prices: { blinkit: 170, zepto: 152, swiggy: 178 },
+        brands: [
+          { name: "Tata Sampann Foxtail Millet", qty: "500g", price: 152 },
+          { name: "24 Mantra Organic Foxtail Millet", qty: "500g", price: 178 },
+          { name: "BB Royal Foxtail Millet", qty: "500g", price: 170 },
+        ],
         savings: 230,
       },
     },
@@ -74,7 +86,7 @@ export const fallbackMealData = {
       qty: "2 medium",
       category: "vegetable",
       inPantry: false,
-      prices: { blinkit: 80, zepto: 74, swiggy: 86 },
+      brands: [{ name: "Fresh Local", qty: "2 medium", price: 74 }],
       swap: null,
     },
     {
@@ -83,7 +95,11 @@ export const fallbackMealData = {
       qty: "300g",
       category: "dairy",
       inPantry: false,
-      prices: { blinkit: 92, zepto: 88, swiggy: 96 },
+      brands: [
+        { name: "Mother Dairy Classic Curd", qty: "400g", price: 89 },
+        { name: "Amul Masti Dahi", qty: "400g", price: 96 },
+        { name: "Epigamia Natural Curd", qty: "400g", price: 108 },
+      ],
       swap: null,
     },
     {
@@ -92,7 +108,7 @@ export const fallbackMealData = {
       qty: "250g",
       category: "vegetable",
       inPantry: false,
-      prices: { blinkit: 70, zepto: 64, swiggy: 75 },
+      brands: [{ name: "Fresh Local", qty: "250g", price: 64 }],
       swap: null,
     },
     {
@@ -101,7 +117,11 @@ export const fallbackMealData = {
       qty: "300g",
       category: "legume",
       inPantry: false,
-      prices: { blinkit: 135, zepto: 128, swiggy: 142 },
+      brands: [
+        { name: "Sumeru Boiled Chickpeas", qty: "400g", price: 128 },
+        { name: "Del Monte Chickpeas", qty: "400g", price: 136 },
+        { name: "Urban Platter Chickpeas", qty: "400g", price: 142 },
+      ],
       swap: null,
     },
     {
@@ -110,7 +130,11 @@ export const fallbackMealData = {
       qty: "4 wraps",
       category: "grain",
       inPantry: false,
-      prices: { blinkit: 72, zepto: 68, swiggy: 76 },
+      brands: [
+        { name: "Aashirvaad Whole Wheat Wraps", qty: "4 wraps", price: 68 },
+        { name: "iD Fresh Whole Wheat Wraps", qty: "4 wraps", price: 74 },
+        { name: "MTR Whole Wheat Wraps", qty: "4 wraps", price: 76 },
+      ],
       swap: null,
     },
     {
@@ -119,7 +143,7 @@ export const fallbackMealData = {
       qty: "3 medium",
       category: "vegetable",
       inPantry: false,
-      prices: { blinkit: 48, zepto: 44, swiggy: 52 },
+      brands: [{ name: "Fresh Local", qty: "3 medium", price: 44 }],
       swap: null,
     },
     {
@@ -128,7 +152,7 @@ export const fallbackMealData = {
       qty: "3 medium",
       category: "vegetable",
       inPantry: false,
-      prices: { blinkit: 55, zepto: 49, swiggy: 58 },
+      brands: [{ name: "Fresh Local", qty: "3 medium", price: 49 }],
       swap: null,
     },
     {
@@ -137,7 +161,7 @@ export const fallbackMealData = {
       qty: "2 medium",
       category: "vegetable",
       inPantry: false,
-      prices: { blinkit: 44, zepto: 39, swiggy: 47 },
+      brands: [{ name: "Fresh Local", qty: "2 medium", price: 39 }],
       swap: null,
     },
     {
@@ -146,7 +170,7 @@ export const fallbackMealData = {
       qty: "1 bunch",
       category: "vegetable",
       inPantry: false,
-      prices: { blinkit: 18, zepto: 16, swiggy: 20 },
+      brands: [{ name: "Fresh Local", qty: "1 bunch", price: 16 }],
       swap: null,
     },
     {
@@ -155,7 +179,10 @@ export const fallbackMealData = {
       qty: "2 tsp",
       category: "spice",
       inPantry: true,
-      prices: { blinkit: 42, zepto: 40, swiggy: 45 },
+      brands: [
+        { name: "Everest Cumin Powder", qty: "100g", price: 40 },
+        { name: "Catch Cumin Powder", qty: "100g", price: 45 },
+      ],
       swap: null,
     },
     {
@@ -164,7 +191,10 @@ export const fallbackMealData = {
       qty: "1 tsp",
       category: "spice",
       inPantry: true,
-      prices: { blinkit: 35, zepto: 33, swiggy: 37 },
+      brands: [
+        { name: "Everest Turmeric Powder", qty: "100g", price: 33 },
+        { name: "MDH Turmeric Powder", qty: "100g", price: 37 },
+      ],
       swap: null,
     },
     {
@@ -173,7 +203,10 @@ export const fallbackMealData = {
       qty: "1 tsp",
       category: "spice",
       inPantry: true,
-      prices: { blinkit: 46, zepto: 44, swiggy: 49 },
+      brands: [
+        { name: "Everest Garam Masala", qty: "100g", price: 44 },
+        { name: "MDH Garam Masala", qty: "100g", price: 49 },
+      ],
       swap: null,
     },
     {
@@ -182,7 +215,10 @@ export const fallbackMealData = {
       qty: "3 tbsp",
       category: "oil",
       inPantry: true,
-      prices: { blinkit: 255, zepto: 248, swiggy: 262 },
+      brands: [
+        { name: "Borges Extra Virgin Olive Oil", qty: "250ml", price: 248 },
+        { name: "Figaro Extra Virgin Olive Oil", qty: "250ml", price: 262 },
+      ],
       swap: null,
     },
     {
@@ -191,7 +227,7 @@ export const fallbackMealData = {
       qty: "3",
       category: "fruit",
       inPantry: true,
-      prices: { blinkit: 28, zepto: 24, swiggy: 30 },
+      brands: [{ name: "Fresh Local", qty: "3", price: 24 }],
       swap: null,
     },
   ],
@@ -199,7 +235,7 @@ export const fallbackMealData = {
     pantryCheck:
       "I aggregated your 3-day plan and combined repeat items, so paneer is bundled once at 380g instead of separate daily buys.",
     swapSuggestion:
-      "Quinoa is ₹382 today on Swiggy for the combined 3-day plan. Swap to Foxtail Millet at ₹152 on Zepto for similar nutrition and save ₹230.",
+      "Quinoa options start at ₹382 today for the combined 3-day plan. Swap to Foxtail Millet from ₹152 for similar nutrition and save ₹230.",
     orderConfirmation:
       "Done! I have queued your 3-day meal prep list and logged Day 1 dinner. Average calories are about 590 per meal, keeping your plan balanced.",
   },
