@@ -41,6 +41,8 @@ const IS_FALLBACK_ONLY_MODE = OPENROUTER_API_KEY.trim().length === 0;
 const FALLBACK_MODE_MESSAGE =
   "Fallback demo mode active. Add VITE_OPENROUTER_KEY to regenerate plans.";
 const GENERATION_FAILURE_MESSAGE = "Couldn't generate - using current plan";
+const ONBOARDING_GENERATION_FAILURE_MESSAGE =
+  "Couldn't generate - using fallback demo plan.";
 const SCREEN_ORDER = {
   home: 0,
   onboarding: 1,
@@ -737,21 +739,37 @@ function App() {
 
   const runMealGeneration = useCallback(
     async (
-      { preference = "", dayCount = DEFAULT_PLANNING_DAYS } = {},
+      {
+        preference = "",
+        dayCount = DEFAULT_PLANNING_DAYS,
+        preferenceContext,
+      } = {},
       options = {},
     ) => {
       if (!isPresentationInteraction(options)) {
         stopPresentationMode("manual-interaction");
       }
 
-      if (IS_FALLBACK_ONLY_MODE) {
-        setToastMessage(FALLBACK_MODE_MESSAGE);
-        return;
-      }
-
+      const normalizedPreferenceContext = normalizeOnboardingPreferences(
+        preferenceContext && typeof preferenceContext === "object"
+          ? preferenceContext
+          : userPreferences,
+      );
       const normalizedPreference =
         typeof preference === "string" ? preference.trim() : "";
       const normalizedDayCount = clampPlanningDayCount(dayCount);
+
+      if (IS_FALLBACK_ONLY_MODE) {
+        setToastMessage(FALLBACK_MODE_MESSAGE);
+        if (options.useFallbackMeal) {
+          setMealData(fallbackMealData);
+        }
+
+        return {
+          status: "fallback-only",
+          data: options.useFallbackMeal ? fallbackMealData : null,
+        };
+      }
 
       const requestId = latestRequestRef.current + 1;
       latestRequestRef.current = requestId;
@@ -759,18 +777,36 @@ function App() {
 
       try {
         const result = await generateMealPlan({
+          dietaryPreference: normalizedPreferenceContext.dietaryPreference,
+          calorieTarget: normalizedPreferenceContext.calorieTarget,
+          macroPriority: normalizedPreferenceContext.macroPriority,
+          durationDays: normalizedDayCount,
+          monthlyBudget: normalizedPreferenceContext.monthlyBudget,
+          userIntentText: normalizedPreference,
           preference: normalizedPreference,
           dayCount: normalizedDayCount,
         });
 
         if (requestId !== latestRequestRef.current) {
-          return;
+          return { status: "stale", data: null };
         }
 
         if (result.success && result.data) {
           setMealData(result.data);
+          return { status: "success", data: result.data };
         } else {
-          setToastMessage(GENERATION_FAILURE_MESSAGE);
+          if (options.useFallbackMeal) {
+            setMealData(fallbackMealData);
+          }
+
+          setToastMessage(
+            options.failureToastMessage || GENERATION_FAILURE_MESSAGE,
+          );
+
+          return {
+            status: "failed",
+            data: options.useFallbackMeal ? fallbackMealData : null,
+          };
         }
       } finally {
         if (requestId === latestRequestRef.current) {
@@ -778,7 +814,7 @@ function App() {
         }
       }
     },
-    [stopPresentationMode],
+    [stopPresentationMode, userPreferences],
   );
 
   function handleQuickPick(label, options = {}) {
@@ -923,15 +959,31 @@ function App() {
   async function handleOnboardingSubmit(preferences) {
     const normalizedPreferences = normalizeOnboardingPreferences(preferences);
 
-    await new Promise((resolve) => {
-      window.setTimeout(resolve, ONBOARDING_HANDOFF_DELAY_MS);
-    });
-
     setUserPreferences((previousPreferences) => ({
       ...previousPreferences,
       ...normalizedPreferences,
     }));
     setSelectedDayCount(clampPlanningDayCount(normalizedPreferences.durationDays));
+    setActiveQuickPick("");
+    setGenerationPreference("");
+
+    await new Promise((resolve) => {
+      window.setTimeout(resolve, ONBOARDING_HANDOFF_DELAY_MS);
+    });
+
+    await runMealGeneration(
+      {
+        preference: "",
+        dayCount: normalizedPreferences.durationDays,
+        preferenceContext: normalizedPreferences,
+      },
+      {
+        source: "onboarding-submit",
+        useFallbackMeal: true,
+        failureToastMessage: ONBOARDING_GENERATION_FAILURE_MESSAGE,
+      },
+    );
+
     handleOnboardingComplete();
   }
 

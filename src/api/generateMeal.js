@@ -70,6 +70,12 @@ const JSON_SCHEMA = `{
 const MIN_PLAN_DAYS = 3;
 const MAX_PLAN_DAYS = 7;
 const DEFAULT_PLAN_DAYS = 3;
+const DEFAULT_DIETARY_PREFERENCE = "Vegetarian";
+const DEFAULT_CALORIE_TARGET = 1800;
+const DEFAULT_MACRO_PRIORITY = "Balanced";
+const DEFAULT_MONTHLY_BUDGET = 5000;
+const MIN_CALORIE_TARGET = 1200;
+const MAX_CALORIE_TARGET = 3000;
 
 function stripMarkdownFences(content) {
   const fencedBlock = content.match(/```(?:json)?\s*([\s\S]*?)\s*```/i);
@@ -124,50 +130,127 @@ function normalizeDayCount(dayCount) {
   return Math.min(MAX_PLAN_DAYS, Math.max(MIN_PLAN_DAYS, parsedDayCount));
 }
 
+function normalizeTextValue(value, fallbackValue = "") {
+  if (typeof value !== "string") {
+    return fallbackValue;
+  }
+
+  const trimmedValue = value.trim();
+  return trimmedValue.length > 0 ? trimmedValue : fallbackValue;
+}
+
+function normalizeCalorieTarget(calorieTarget) {
+  const parsedCalorieTarget = Number.parseInt(String(calorieTarget), 10);
+
+  if (!Number.isFinite(parsedCalorieTarget)) {
+    return DEFAULT_CALORIE_TARGET;
+  }
+
+  return Math.min(
+    MAX_CALORIE_TARGET,
+    Math.max(MIN_CALORIE_TARGET, parsedCalorieTarget),
+  );
+}
+
+function normalizeMonthlyBudget(monthlyBudget) {
+  const parsedMonthlyBudget = Number.parseInt(String(monthlyBudget), 10);
+
+  if (!Number.isFinite(parsedMonthlyBudget) || parsedMonthlyBudget <= 0) {
+    return DEFAULT_MONTHLY_BUDGET;
+  }
+
+  return parsedMonthlyBudget;
+}
+
 function normalizeGenerationInput(userPreferenceOrOptions, dayCount) {
   if (
     userPreferenceOrOptions &&
     typeof userPreferenceOrOptions === "object" &&
     !Array.isArray(userPreferenceOrOptions)
   ) {
-    const preference =
-      typeof userPreferenceOrOptions.preference === "string"
-        ? userPreferenceOrOptions.preference.trim()
-        : "";
+    const normalizedDayCount = normalizeDayCount(
+      userPreferenceOrOptions.dayCount ??
+      userPreferenceOrOptions.durationDays ??
+      dayCount,
+    );
+    const userIntentText = normalizeTextValue(
+      userPreferenceOrOptions.userIntentText ?? userPreferenceOrOptions.preference,
+    );
 
     return {
-      preference,
-      dayCount: normalizeDayCount(userPreferenceOrOptions.dayCount),
+      preference: userIntentText,
+      userIntentText,
+      dietaryPreference: normalizeTextValue(
+        userPreferenceOrOptions.dietaryPreference,
+        DEFAULT_DIETARY_PREFERENCE,
+      ),
+      calorieTarget: normalizeCalorieTarget(userPreferenceOrOptions.calorieTarget),
+      macroPriority: normalizeTextValue(
+        userPreferenceOrOptions.macroPriority,
+        DEFAULT_MACRO_PRIORITY,
+      ),
+      durationDays: normalizedDayCount,
+      monthlyBudget: normalizeMonthlyBudget(userPreferenceOrOptions.monthlyBudget),
+      dayCount: normalizedDayCount,
     };
   }
 
   if (typeof userPreferenceOrOptions === "number") {
+    const normalizedDayCount = normalizeDayCount(userPreferenceOrOptions);
+
     return {
       preference: "",
-      dayCount: normalizeDayCount(userPreferenceOrOptions),
+      userIntentText: "",
+      dietaryPreference: DEFAULT_DIETARY_PREFERENCE,
+      calorieTarget: DEFAULT_CALORIE_TARGET,
+      macroPriority: DEFAULT_MACRO_PRIORITY,
+      durationDays: normalizedDayCount,
+      monthlyBudget: DEFAULT_MONTHLY_BUDGET,
+      dayCount: normalizedDayCount,
     };
   }
 
+  const normalizedDayCount = normalizeDayCount(dayCount);
+
   return {
-    preference:
-      typeof userPreferenceOrOptions === "string"
-        ? userPreferenceOrOptions.trim()
-        : "",
-    dayCount: normalizeDayCount(dayCount),
+    preference: normalizeTextValue(userPreferenceOrOptions),
+    userIntentText: normalizeTextValue(userPreferenceOrOptions),
+    dietaryPreference: DEFAULT_DIETARY_PREFERENCE,
+    calorieTarget: DEFAULT_CALORIE_TARGET,
+    macroPriority: DEFAULT_MACRO_PRIORITY,
+    durationDays: normalizedDayCount,
+    monthlyBudget: DEFAULT_MONTHLY_BUDGET,
+    dayCount: normalizedDayCount,
   };
 }
 
-function buildUserMessage(preference, dayCount) {
-  const preferenceClause = preference
-    ? `Preference: ${preference}`
-    : "Preference: healthy Indian meals across the full plan";
+function buildUserMessage(generationInput) {
+  const {
+    userIntentText,
+    dietaryPreference,
+    calorieTarget,
+    macroPriority,
+    durationDays,
+    monthlyBudget,
+    dayCount,
+  } = generationInput;
+  const userIntentClause = userIntentText
+    ? `Additional intent from user: ${userIntentText}`
+    : "Additional intent from user: none";
 
   return [
     `Generate a ${dayCount}-day Indian meal plan.`,
     `Return exactly ${dayCount} days in the days array.`,
     "Each day must have a distinct meal and day numbers should be 1..N.",
     "Return one aggregated deduplicated ingredients list for all days.",
-    preferenceClause,
+    "Use this user profile as hard constraints:",
+    `- Dietary preference: ${dietaryPreference}`,
+    `- Daily calorie target: ${calorieTarget} kcal`,
+    `- Macro priority: ${macroPriority}`,
+    `- Plan duration: ${durationDays} days`,
+    `- Monthly grocery budget: Rs. ${monthlyBudget}`,
+    userIntentClause,
+    "Keep pricing realistic for Indian grocery platforms (Blinkit, Zepto, Swiggy) in 2025 and avoid identical prices across platforms.",
   ].join("\n");
 }
 
@@ -238,10 +321,7 @@ export async function generateMealPlan(userPreferenceOrOptions = "", dayCount) {
     userPreferenceOrOptions,
     dayCount,
   );
-  const userMessage = buildUserMessage(
-    normalizedInput.preference,
-    normalizedInput.dayCount,
-  );
+  const userMessage = buildUserMessage(normalizedInput);
 
   if (!OPENROUTER_API_KEY) {
     logAiWarn("Skipping request because API key is missing.");
@@ -252,6 +332,10 @@ export async function generateMealPlan(userPreferenceOrOptions = "", dayCount) {
     logAiInfo("Starting meal generation request.", {
       model: MODEL,
       preference: normalizedInput.preference || "default",
+      dietaryPreference: normalizedInput.dietaryPreference,
+      calorieTarget: normalizedInput.calorieTarget,
+      macroPriority: normalizedInput.macroPriority,
+      monthlyBudget: normalizedInput.monthlyBudget,
       dayCount: normalizedInput.dayCount,
       reasoning: OPENROUTER_REASONING,
     });
