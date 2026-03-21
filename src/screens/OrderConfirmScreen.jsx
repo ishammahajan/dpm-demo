@@ -1,4 +1,12 @@
-import { ArrowLeft, CircleCheck, Flame, LoaderCircle, Truck } from "lucide-react";
+import { useState } from "react";
+import {
+	ArrowLeft,
+	CircleCheck,
+	Flame,
+	LoaderCircle,
+	Truck,
+	Wallet,
+} from "lucide-react";
 import { motion as Motion } from "motion/react";
 import { BudgetBar } from "../components/BudgetBar";
 import { ConfettiOverlay } from "../components/ConfettiOverlay";
@@ -84,16 +92,24 @@ function getHealthyStreakCount(itemCount) {
 export function OrderConfirmScreen({
 	mealData = {},
 	budget = {},
+	walletBalance = 1500,
 	confirmedCartSummary = null,
 	orderLifecycleState = {},
 	onBack = () => { },
 	onBackToPlan = () => { },
 	onPlaceOrder = () => { },
+	onAddMoney = () => { },
 }) {
+	const [isAddMoneyModalOpen, setIsAddMoneyModalOpen] = useState(false);
 	const planLabel = getReadablePlanLabel(mealData);
 	const lineItems = getSafeLineItems(confirmedCartSummary);
 	const cartTotal = getSafeCartTotal(confirmedCartSummary, lineItems);
 	const totalSavings = getSafeTotalSavings(confirmedCartSummary);
+	const safeWalletBalance =
+		Number.isFinite(walletBalance) && walletBalance >= 0 ? walletBalance : 0;
+	const hasEnoughBalance = safeWalletBalance >= cartTotal;
+	const shortfall = Math.max(0, cartTotal - safeWalletBalance);
+	const hasAddMoneyHandler = typeof onAddMoney === "function";
 	const budgetLimit =
 		Number.isFinite(budget?.limit) && budget.limit > 0
 			? budget.limit
@@ -118,15 +134,37 @@ export function OrderConfirmScreen({
 	const orderConfirmationMessage = getOrderConfirmationMessage(mealData);
 	const deliveryEtaMinutes = getDeliveryEtaMinutes(itemCount);
 	const healthyStreakCount = getHealthyStreakCount(itemCount);
+	const isCheckoutDisabled =
+		lineItems.length === 0 || isPlacingOrder || isOrderComplete;
 	const checkoutCtaLabel = isPlacingOrder
 		? "Placing Order..."
 		: isOrderComplete
-			? "Order Placed"
-			: `Place Order on ${deliveryPartner.name}`;
+			? "Paid from Wallet"
+			: hasEnoughBalance
+				? `Pay ₹${cartTotal.toLocaleString("en-IN")} from Wallet`
+				: `Insufficient Balance - Add ₹${shortfall.toLocaleString("en-IN")}`;
+	const checkoutCtaClassName = hasEnoughBalance
+		? "order-wallet-cta"
+		: "order-wallet-cta is-warning";
+
+	function handleCheckoutCtaClick() {
+		if (isCheckoutDisabled) {
+			return;
+		}
+
+		if (hasEnoughBalance) {
+			onPlaceOrder(undefined, { cartTotal });
+			return;
+		}
+
+		if (hasAddMoneyHandler) {
+			setIsAddMoneyModalOpen(true);
+		}
+	}
 
 	return (
 		<section
-			className={`meal-screen order-confirm-screen${isOrderComplete ? " is-order-complete" : ""}`}
+			className={`meal-screen order-confirm-screen${isOrderComplete ? " is-order-complete" : ""}${isAddMoneyModalOpen ? " is-add-money-modal-open" : ""}`}
 		>
 			<ConfettiOverlay isVisible={isConfettiVisible} />
 
@@ -250,6 +288,30 @@ export function OrderConfirmScreen({
 					</p>
 				</article>
 
+				<article
+					className={`wallet-payment-card${isOrderComplete ? " is-paid" : hasEnoughBalance ? " is-sufficient" : " is-insufficient"}`}
+					aria-live="polite"
+				>
+					<div className="wallet-payment-head">
+						<div className="wallet-payment-icon" aria-hidden="true">
+							<Wallet size={16} />
+						</div>
+						<div>
+							<p className="wallet-payment-title">Pay via HealthifyMe Wallet</p>
+							<p className="wallet-payment-note">
+								{isOrderComplete
+									? "Payment completed from wallet."
+									: hasEnoughBalance
+										? "Wallet balance is sufficient for this order."
+										: `You need ₹${shortfall.toLocaleString("en-IN")} more to pay from wallet.`}
+							</p>
+						</div>
+					</div>
+					<p className="wallet-payment-balance">
+						{`Wallet Balance: ₹${safeWalletBalance.toLocaleString("en-IN")}`}
+					</p>
+				</article>
+
 				{isOrderComplete ? (
 					<div className="order-completion-wrap" aria-live="polite">
 						<Motion.article
@@ -312,12 +374,9 @@ export function OrderConfirmScreen({
 			<div className="sticky-cta-wrap order-confirm-footer">
 				<PrimaryCTA
 					label={checkoutCtaLabel}
-					disabled={lineItems.length === 0 || isPlacingOrder || isOrderComplete}
-					onClick={() =>
-						onPlaceOrder(deliveryPartner.name, {
-							cartTotal,
-						})
-					}
+					className={checkoutCtaClassName}
+					disabled={isCheckoutDisabled}
+					onClick={handleCheckoutCtaClick}
 				/>
 				<button
 					type="button"

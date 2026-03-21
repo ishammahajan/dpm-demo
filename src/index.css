@@ -1704,9 +1704,92 @@ body {
   color: #475569;
 }
 
+.wallet-payment-card {
+  border-radius: 14px;
+  border: 1px solid #d1deea;
+  background: #fff;
+  padding: 12px;
+  display: grid;
+  gap: 10px;
+}
+
+.wallet-payment-card.is-sufficient,
+.wallet-payment-card.is-paid {
+  border-color: #86efac;
+  background: linear-gradient(145deg, #ffffff 0%, #f0fdf4 100%);
+}
+
+.wallet-payment-card.is-insufficient {
+  border-color: #fcd34d;
+  background: linear-gradient(145deg, #ffffff 0%, #fffbeb 100%);
+}
+
+.wallet-payment-head {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+}
+
+.wallet-payment-icon {
+  width: 28px;
+  height: 28px;
+  border-radius: 999px;
+  display: grid;
+  place-items: center;
+  color: #166534;
+  background: #dcfce7;
+  flex: 0 0 auto;
+}
+
+.wallet-payment-card.is-insufficient .wallet-payment-icon {
+  color: #92400e;
+  background: #fef3c7;
+}
+
+.wallet-payment-title {
+  margin: 0;
+  font-size: 13px;
+  font-weight: 700;
+  color: #0f172a;
+}
+
+.wallet-payment-note {
+  margin: 3px 0 0;
+  font-size: 12px;
+  color: #475569;
+}
+
+.wallet-payment-balance {
+  margin: 0;
+  font-family: var(--font-heading);
+  font-size: 14px;
+  color: #14532d;
+}
+
+.wallet-payment-card.is-insufficient .wallet-payment-balance {
+  color: #92400e;
+}
+
 .order-confirm-footer {
   display: grid;
   gap: 10px;
+}
+
+.order-wallet-cta.is-warning {
+  background: linear-gradient(140deg, #f59e0b 0%, #d97706 100%);
+  box-shadow: 0 8px 18px rgba(217, 119, 6, 0.26);
+}
+
+.order-wallet-cta.is-warning:hover {
+  box-shadow: 0 12px 22px rgba(217, 119, 6, 0.3);
+}
+
+.order-wallet-cta.is-warning:active:not(:disabled) {
+  box-shadow: 0 7px 16px rgba(217, 119, 6, 0.22);
+}
+
+.order-wallet-cta.is-warning:focus-visible {
+  outline: 2px solid #f59e0b;
 }
 
 .order-back-to-plan-button {
