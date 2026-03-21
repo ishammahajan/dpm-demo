@@ -135,6 +135,10 @@ export function OrderConfirmScreen({
 	const isOrderComplete = Boolean(orderLifecycleState?.isOrderComplete);
 	const isConfettiVisible = Boolean(orderLifecycleState?.isConfettiVisible);
 	const shouldShowOrderConfirmation = isOrderComplete && !isConfettiVisible;
+	const remainingWalletBalance = isOrderComplete
+		? safeWalletBalance
+		: Math.max(0, safeWalletBalance - cartTotal);
+	const walletPaymentConfirmationMessage = `Paid ₹${cartTotal.toLocaleString("en-IN")} from your wallet. Remaining balance: ₹${remainingWalletBalance.toLocaleString("en-IN")}.`;
 	const orderConfirmationMessage = getOrderConfirmationMessage(mealData);
 	const deliveryEtaMinutes = getDeliveryEtaMinutes(itemCount);
 	const healthyStreakCount = getHealthyStreakCount(itemCount);
@@ -320,15 +324,23 @@ export function OrderConfirmScreen({
 							<p className="wallet-payment-title">Pay via HealthifyMe Wallet</p>
 							<p className="wallet-payment-note">
 								{isOrderComplete
-									? "Payment completed from wallet."
+									? "Wallet payment complete. Your order is confirmed."
 									: hasEnoughBalance
 										? "Wallet balance is sufficient for this order."
 										: `You need ₹${shortfall.toLocaleString("en-IN")} more to pay from wallet.`}
 							</p>
 						</div>
 					</div>
+					{isOrderComplete ? (
+						<p className="wallet-payment-status">
+							<CircleCheck size={13} aria-hidden="true" />
+							Paid from wallet
+						</p>
+					) : null}
 					<p className="wallet-payment-balance">
-						{`Wallet Balance: ₹${safeWalletBalance.toLocaleString("en-IN")}`}
+						{isOrderComplete
+							? `Remaining Balance: ₹${remainingWalletBalance.toLocaleString("en-IN")}`
+							: `Wallet Balance: ₹${safeWalletBalance.toLocaleString("en-IN")}`}
 					</p>
 				</article>
 
@@ -369,18 +381,33 @@ export function OrderConfirmScreen({
 						</Motion.article>
 
 						{shouldShowOrderConfirmation ? (
-							<Motion.div
-								initial={{ opacity: 0, y: 10 }}
-								animate={{ opacity: 1, y: 0 }}
-								transition={{ duration: 0.26, ease: [0.22, 1, 0.36, 1], delay: 0.1 }}
-							>
-								<RiaBubble
-									className="order-confirm-ria-bubble"
-									title="Ria"
-									message={orderConfirmationMessage}
-									timestamp="Auto-logged now"
-								/>
-							</Motion.div>
+							<>
+								<Motion.div
+									initial={{ opacity: 0, y: 10 }}
+									animate={{ opacity: 1, y: 0 }}
+									transition={{ duration: 0.26, ease: [0.22, 1, 0.36, 1], delay: 0.1 }}
+								>
+									<RiaBubble
+										className="order-confirm-ria-bubble"
+										title="Ria"
+										message={orderConfirmationMessage}
+										timestamp="Auto-logged now"
+									/>
+								</Motion.div>
+
+								<Motion.div
+									initial={{ opacity: 0, y: 10 }}
+									animate={{ opacity: 1, y: 0 }}
+									transition={{ duration: 0.26, ease: [0.22, 1, 0.36, 1], delay: 0.16 }}
+								>
+									<RiaBubble
+										className="order-confirm-ria-bubble order-wallet-ria-bubble"
+										title="Ria"
+										message={walletPaymentConfirmationMessage}
+										timestamp="Just now"
+									/>
+								</Motion.div>
+							</>
 						) : null}
 
 						<p className="order-complete-banner">
