@@ -6,6 +6,7 @@ import {
 	LoaderCircle,
 	Truck,
 	Wallet,
+	X,
 } from "lucide-react";
 import { motion as Motion } from "motion/react";
 import { BudgetBar } from "../components/BudgetBar";
@@ -89,6 +90,8 @@ function getHealthyStreakCount(itemCount) {
 	return Math.max(2, Math.min(14, Math.ceil(safeItemCount / 2) + 2));
 }
 
+const ADD_MONEY_PRESETS = [500, 1000, 2000];
+
 export function OrderConfirmScreen({
 	mealData = {},
 	budget = {},
@@ -101,6 +104,7 @@ export function OrderConfirmScreen({
 	onAddMoney = () => { },
 }) {
 	const [isAddMoneyModalOpen, setIsAddMoneyModalOpen] = useState(false);
+	const [addMoneyAmount, setAddMoneyAmount] = useState(null);
 	const planLabel = getReadablePlanLabel(mealData);
 	const lineItems = getSafeLineItems(confirmedCartSummary);
 	const cartTotal = getSafeCartTotal(confirmedCartSummary, lineItems);
@@ -146,6 +150,21 @@ export function OrderConfirmScreen({
 	const checkoutCtaClassName = hasEnoughBalance
 		? "order-wallet-cta"
 		: "order-wallet-cta is-warning";
+	const isAddMoneySelectionValid = Number.isFinite(addMoneyAmount) && addMoneyAmount > 0;
+
+	function closeAddMoneyModal() {
+		setAddMoneyAmount(null);
+		setIsAddMoneyModalOpen(false);
+	}
+
+	function handleAddMoneyConfirm() {
+		if (!isAddMoneySelectionValid) {
+			return;
+		}
+
+		onAddMoney(addMoneyAmount);
+		closeAddMoneyModal();
+	}
 
 	function handleCheckoutCtaClick() {
 		if (isCheckoutDisabled) {
@@ -158,6 +177,7 @@ export function OrderConfirmScreen({
 		}
 
 		if (hasAddMoneyHandler) {
+			setAddMoneyAmount(null);
 			setIsAddMoneyModalOpen(true);
 		}
 	}
@@ -386,6 +406,71 @@ export function OrderConfirmScreen({
 					Back to Plan
 				</button>
 			</div>
+
+			{isAddMoneyModalOpen ? (
+				<Motion.div
+					className="add-money-overlay"
+					initial={{ opacity: 0 }}
+					animate={{ opacity: 1 }}
+					transition={{ duration: 0.2, ease: [0.22, 1, 0.36, 1] }}
+					onClick={closeAddMoneyModal}
+				>
+					<Motion.div
+						className="add-money-modal"
+						initial={{ opacity: 0, y: 20, scale: 0.98 }}
+						animate={{ opacity: 1, y: 0, scale: 1 }}
+						transition={{ duration: 0.24, ease: [0.22, 1, 0.36, 1] }}
+						onClick={(event) => event.stopPropagation()}
+						role="dialog"
+						aria-modal="true"
+						aria-labelledby="add-money-modal-title"
+					>
+						<button
+							type="button"
+							className="add-money-modal-close"
+							onClick={closeAddMoneyModal}
+							aria-label="Close add money modal"
+						>
+							<X size={16} aria-hidden="true" />
+						</button>
+
+						<h2 id="add-money-modal-title" className="add-money-title">
+							Add Money to Wallet
+						</h2>
+						<p className="add-money-balance">
+							{`Current balance: ₹${safeWalletBalance.toLocaleString("en-IN")}`}
+						</p>
+
+						<div className="add-money-presets" role="group" aria-label="Add money amount options">
+							{ADD_MONEY_PRESETS.map((presetAmount) => {
+								const isSelected = addMoneyAmount === presetAmount;
+
+								return (
+									<button
+										key={presetAmount}
+										type="button"
+										className={`add-money-chip${isSelected ? " is-selected" : ""}`}
+										onClick={() => setAddMoneyAmount(presetAmount)}
+									>
+										{`₹${presetAmount.toLocaleString("en-IN")}`}
+									</button>
+								);
+							})}
+						</div>
+
+						<button
+							type="button"
+							className="add-money-confirm-button"
+							disabled={!isAddMoneySelectionValid}
+							onClick={handleAddMoneyConfirm}
+						>
+							{isAddMoneySelectionValid
+								? `Add ₹${addMoneyAmount.toLocaleString("en-IN")}`
+								: "Select an amount"}
+						</button>
+					</Motion.div>
+				</Motion.div>
+			) : null}
 		</section>
 	);
 }
