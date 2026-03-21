@@ -225,6 +225,18 @@ body {
   color: rgba(249, 250, 251, 0.88);
 }
 
+.wallet-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  border-radius: 999px;
+  padding: 4px 10px;
+  font-size: 12px;
+  font-weight: 700;
+  color: #34d399;
+  background: rgba(45, 181, 68, 0.2);
+}
+
 .avatar-chip {
   width: 32px;
   height: 32px;
