@@ -407,7 +407,7 @@ function normalizeConfirmedLineItems(lineItems) {
       typeof selectedBrand?.name === "string" && selectedBrand.name.trim().length > 0
         ? selectedBrand.name
         : typeof lineItem?.selectedBrandName === "string" &&
-            lineItem.selectedBrandName.trim().length > 0
+          lineItem.selectedBrandName.trim().length > 0
           ? lineItem.selectedBrandName
           : "Brand";
     const swapSavings =

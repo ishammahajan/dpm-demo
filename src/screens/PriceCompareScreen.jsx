@@ -155,11 +155,11 @@ export function PriceCompareScreen({
   buyIngredientIds = [],
   selectedBrandByIngredientId = {},
   swapAcceptanceByIngredientId = {},
-  onBrandSelect = () => {},
-  onSwapAccept = () => {},
-  onSwapReject = () => {},
-  onConfirmCart = () => {},
-  onBack = () => {},
+  onBrandSelect = () => { },
+  onSwapAccept = () => { },
+  onSwapReject = () => { },
+  onConfirmCart = () => { },
+  onBack = () => { },
 }) {
   const planLabel = getReadablePlanLabel(mealData);
   const swapMessage =

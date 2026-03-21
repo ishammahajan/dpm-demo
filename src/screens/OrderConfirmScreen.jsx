@@ -178,7 +178,7 @@ export function OrderConfirmScreen({
 							const ingredientId = lineItem?.ingredientId;
 							const selectedBrandName =
 								typeof lineItem?.selectedBrandName === "string" &&
-								lineItem.selectedBrandName.trim().length > 0
+									lineItem.selectedBrandName.trim().length > 0
 									? lineItem.selectedBrandName
 									: "Selected brand";
 							const itemPrice =
@@ -216,7 +216,7 @@ export function OrderConfirmScreen({
 
 										<div className="order-confirm-card-meta">
 											<span className="order-platform-pill">
-											{`Brand: ${selectedBrandName}`}
+												{`Brand: ${selectedBrandName}`}
 											</span>
 											{lineItem?.isSwapApplied ? (
 												<span className="order-swap-pill">Swap Applied</span>

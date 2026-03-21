@@ -35,8 +35,8 @@ export function SwapCard({
   swap = null,
   currency = "₹",
   isAccepted = false,
-  onAccept = () => {},
-  onReject = () => {},
+  onAccept = () => { },
+  onReject = () => { },
 }) {
   if (!swap || typeof swap !== "object") {
     return null;
@@ -68,9 +68,9 @@ export function SwapCard({
       <p className="swap-card-price-line">
         {cheapestSwapBrand
           ? `Lowest brand price: ${cheapestSwapBrand.name} at ${getFormattedPrice(
-              swapCheapestPrice,
-              currency,
-            )}.`
+            swapCheapestPrice,
+            currency,
+          )}.`
           : `Lowest brand price: ${getFormattedPrice(swapCheapestPrice, currency)}.`}
       </p>
 

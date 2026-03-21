@@ -2479,6 +2479,7 @@ body {
 }
 
 @keyframes onboarding-loading-text-pulse {
+
   0%,
   100% {
     opacity: 0.58;
