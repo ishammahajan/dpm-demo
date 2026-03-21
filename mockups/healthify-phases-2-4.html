@@ -1,0 +1,1413 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Healthify — Phases 2–4 Complete Flow</title>
+<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+<style>
+/* ════════════════════════════════════════════
+   DESIGN TOKENS — matches real Healthify app
+════════════════════════════════════════════ */
+:root {
+  --green:#00A651; --green-d:#007d3c; --green-l:#e8f7ef; --green-xl:#f0fdf5;
+  --green-glow:rgba(0,166,81,0.15);
+  --dark-header:#1a2e1e; --dark-card:#0f1f14;
+  --white:#fff; --bg:#f5f6f8; --card:#fff;
+  --text:#1a1d1b; --text-2:#5a6472; --text-3:#9ba5b0; --text-inv:rgba(255,255,255,0.85);
+  --border:#e8ecf0; --border-card:#edf0ed;
+  --gold:#f59e0b; --amber:#fbbf24; --red:#ef4444; --blue:#3b82f6; --indigo:#6366f1;
+  --sh-xs:0 1px 4px rgba(0,0,0,0.06);
+  --sh-sm:0 2px 12px rgba(0,0,0,0.07);
+  --sh-md:0 6px 24px rgba(0,0,0,0.10);
+  --sh-lg:0 16px 48px rgba(0,0,0,0.14);
+  --r-xs:8px; --r-sm:12px; --r-md:16px; --r-lg:20px; --r-xl:24px; --r-pill:100px;
+}
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+body{
+  font-family:'Plus Jakarta Sans',sans-serif;
+  background:#e2e8e3;
+  min-height:100vh;
+  display:flex;
+  align-items:flex-start;
+  justify-content:center;
+  padding:32px 16px 60px;
+  gap:28px;
+}
+
+/* ════════════════════
+   PHONE SHELL
+════════════════════ */
+.phone-wrap{
+  width:375px;
+  flex-shrink:0;
+  position:relative;
+}
+.phone-shell{
+  background:#111;
+  border-radius:52px;
+  padding:12px;
+  box-shadow:0 0 0 1px rgba(255,255,255,0.07),0 40px 80px rgba(0,0,0,0.55),inset 0 1px 0 rgba(255,255,255,0.08);
+  position:relative;
+}
+.phone-inner{
+  width:100%;
+  height:812px;
+  border-radius:42px;
+  overflow:hidden;
+  position:relative;
+  background:var(--bg);
+}
+.dynamic-island{
+  position:absolute;top:10px;left:50%;transform:translateX(-50%);
+  width:120px;height:34px;background:#000;border-radius:20px;z-index:300;
+  display:flex;align-items:center;justify-content:center;gap:10px;
+}
+.di-cam{width:10px;height:10px;background:#1a1a1a;border-radius:50%;border:1.5px solid #333}
+.di-pill{width:50px;height:5px;background:#1a1a1a;border-radius:3px}
+
+/* ════════════════════
+   SCREEN SYSTEM
+════════════════════ */
+.screen{
+  position:absolute;inset:0;
+  display:flex;flex-direction:column;
+  transition:transform .38s cubic-bezier(.4,0,.2,1),opacity .3s ease;
+  will-change:transform;
+  background:var(--bg);
+}
+.screen.hidden{transform:translateX(105%);opacity:0;pointer-events:none}
+.screen.back-hidden{transform:translateX(-25%);opacity:0;pointer-events:none}
+.screen.active{transform:translateX(0);opacity:1;pointer-events:all}
+
+/* ════════════════════
+   STATUS BAR
+════════════════════ */
+.sb{
+  padding:14px 20px 0;
+  display:flex;justify-content:space-between;align-items:center;
+  font-size:.68rem;font-weight:700;
+  flex-shrink:0;margin-top:34px;
+}
+.sb.light{color:#fff}
+.sb.dark{color:var(--text)}
+.sb-r{display:flex;gap:5px;align-items:center;font-size:.6rem}
+
+/* ════════════════════
+   REAL HEALTHIFY NAV BAR
+════════════════════ */
+.bottom-nav{
+  background:#fff;
+  border-top:1px solid var(--border);
+  display:flex;align-items:center;
+  padding:8px 0 20px;
+  flex-shrink:0;
+}
+.bn-item{
+  flex:1;display:flex;flex-direction:column;align-items:center;gap:3px;
+  cursor:pointer;padding:4px 0;
+  transition:opacity .15s;
+}
+.bn-item:hover{opacity:.75}
+.bn-icon{font-size:1.1rem;line-height:1}
+.bn-label{font-size:.58rem;font-weight:600;color:var(--text-3)}
+.bn-item.active .bn-label{color:var(--green)}
+.bn-item.active .bn-icon{filter:none}
+.bn-fab{
+  width:52px;height:52px;background:var(--green);border-radius:50%;
+  display:flex;align-items:center;justify-content:center;
+  font-size:1.4rem;color:#fff;font-weight:300;
+  box-shadow:0 4px 16px rgba(0,166,81,.4);
+  cursor:pointer;margin-top:-18px;
+  transition:transform .15s,box-shadow .15s;
+}
+.bn-fab:hover{transform:scale(1.07);box-shadow:0 6px 24px rgba(0,166,81,.5)}
+
+/* ════════════════════
+   SCROLLABLE BODY
+════════════════════ */
+.scroll{flex:1;overflow-y:auto;overscroll-behavior:contain}
+.scroll::-webkit-scrollbar{display:none}
+
+/* ════════════════════
+   TOP NAV BAR (inner)
+════════════════════ */
+.top-nav{
+  background:#fff;
+  padding:12px 18px;
+  display:flex;align-items:center;gap:12px;
+  border-bottom:1px solid var(--border);
+  flex-shrink:0;
+}
+.back-btn{
+  width:34px;height:34px;background:var(--bg);border-radius:10px;
+  border:1px solid var(--border);display:flex;align-items:center;justify-content:center;
+  font-size:1rem;cursor:pointer;flex-shrink:0;transition:background .15s;
+}
+.back-btn:hover{background:#edf0ed}
+.top-nav-title{font-size:.9rem;font-weight:700;color:var(--text);flex:1}
+.top-nav-action{font-size:.72rem;font-weight:700;color:var(--green);cursor:pointer}
+
+/* ════════════════════
+   CARDS
+════════════════════ */
+.card{
+  background:#fff;border-radius:var(--r-lg);
+  border:1px solid var(--border-card);
+  box-shadow:var(--sh-xs);
+}
+.section-label{
+  font-size:.65rem;font-weight:700;color:var(--text-3);
+  letter-spacing:.8px;text-transform:uppercase;
+  padding:16px 18px 8px;
+}
+
+/* ════════════════════
+   GREEN BUTTONS (real app style)
+════════════════════ */
+.btn-green{
+  width:100%;padding:14px 18px;
+  background:var(--green);color:#fff;
+  border:none;border-radius:var(--r-sm);
+  font-family:'Plus Jakarta Sans',sans-serif;
+  font-size:.85rem;font-weight:700;
+  cursor:pointer;display:flex;align-items:center;justify-content:center;gap:8px;
+  box-shadow:0 3px 14px rgba(0,166,81,.3);
+  transition:all .2s;position:relative;overflow:hidden;
+}
+.btn-green::after{content:'';position:absolute;inset:0;background:linear-gradient(180deg,rgba(255,255,255,.08),transparent);border-radius:inherit}
+.btn-green:hover{background:var(--green-d);box-shadow:0 5px 20px rgba(0,166,81,.4);transform:translateY(-1px)}
+.btn-green:active{transform:scale(.98)}
+.btn-outline{
+  width:100%;padding:13px 18px;
+  background:#fff;color:var(--text);
+  border:1.5px solid var(--border);border-radius:var(--r-sm);
+  font-family:'Plus Jakarta Sans',sans-serif;font-size:.85rem;font-weight:600;
+  cursor:pointer;transition:all .2s;
+}
+.btn-outline:hover{border-color:var(--green);color:var(--green);background:var(--green-xl)}
+
+/* ════════════════════
+   TOAST
+════════════════════ */
+.toast{
+  position:fixed;top:24px;left:50%;transform:translateX(-50%) translateY(-90px);
+  background:#1a1d1b;color:#fff;
+  padding:12px 20px;border-radius:14px;
+  font-size:.78rem;font-weight:600;
+  z-index:9999;white-space:nowrap;
+  display:flex;align-items:center;gap:8px;
+  box-shadow:0 8px 32px rgba(0,0,0,.3);
+  transition:transform .35s cubic-bezier(.34,1.56,.64,1),opacity .3s;opacity:0;
+}
+.toast.show{transform:translateX(-50%) translateY(0);opacity:1}
+.toast.g{background:linear-gradient(135deg,#166534,#14532d);border:1px solid rgba(0,166,81,.3)}
+
+/* ════════════
+   ANIMATIONS
+════════════ */
+@keyframes fadeUp{from{opacity:0;transform:translateY(12px)}to{opacity:1;transform:translateY(0)}}
+@keyframes popIn{0%{transform:scale(.4);opacity:0}70%{transform:scale(1.1)}100%{transform:scale(1);opacity:1}}
+@keyframes shimmer{0%{background-position:200% center}100%{background-position:-200% center}}
+@keyframes spin{to{transform:rotate(360deg)}}
+@keyframes pulse-ring{0%{box-shadow:0 0 0 0 rgba(0,166,81,.4)}70%{box-shadow:0 0 0 10px rgba(0,166,81,0)}100%{box-shadow:0 0 0 0 rgba(0,166,81,0)}}
+@keyframes confetti{0%{transform:translateY(-10px) rotate(0deg);opacity:1}100%{transform:translateY(250px) rotate(720deg);opacity:0}}
+@keyframes checkDraw{from{stroke-dashoffset:60}to{stroke-dashoffset:0}}
+@keyframes slideUp{from{transform:translateY(100%);opacity:0}to{transform:translateY(0);opacity:1}}
+@keyframes dot-blink{0%,100%{opacity:.3}50%{opacity:1}}
+
+/* ══════════════════════════════════════════════════
+   SCREEN 1 — HOME (Real Healthify dashboard clone)
+══════════════════════════════════════════════════ */
+#s-home{background:var(--bg)}
+.home-header{
+  background:var(--dark-header);
+  padding:10px 18px 20px;
+  flex-shrink:0;position:relative;overflow:hidden;
+}
+.home-header::before{
+  content:'';position:absolute;top:-40px;right:-30px;
+  width:160px;height:160px;
+  background:radial-gradient(circle,rgba(0,166,81,.25),transparent 70%);
+  border-radius:50%;pointer-events:none;
+}
+.hh-top{display:flex;align-items:center;justify-content:space-between;margin-bottom:16px}
+.hh-avatar{
+  width:36px;height:36px;background:linear-gradient(135deg,var(--green),var(--green-d));
+  border-radius:50%;display:flex;align-items:center;justify-content:center;
+  font-weight:800;font-size:.9rem;color:#fff;cursor:pointer;
+}
+.hh-badge{
+  background:rgba(255,255,255,.1);border:1px solid rgba(255,255,255,.2);
+  border-radius:var(--r-pill);padding:5px 12px;
+  font-size:.62rem;font-weight:700;color:rgba(255,255,255,.8);
+  display:flex;align-items:center;gap:5px;
+}
+.hh-cal{
+  width:32px;height:32px;background:rgba(255,255,255,.1);
+  border-radius:9px;display:flex;align-items:center;justify-content:center;
+  font-size:.95rem;cursor:pointer;
+}
+/* Promo banner — like actual app */
+.promo-banner{
+  background:linear-gradient(135deg,rgba(255,255,255,.07),rgba(255,255,255,.03));
+  border:1px solid rgba(255,255,255,.12);
+  border-radius:var(--r-md);
+  padding:14px 16px;
+  display:flex;align-items:center;gap:12px;
+  cursor:pointer;
+  transition:background .2s;
+}
+.promo-banner:hover{background:rgba(255,255,255,.1)}
+.promo-text-block{flex:1}
+.promo-eyebrow{font-size:.58rem;font-weight:700;color:rgba(255,255,255,.5);letter-spacing:.8px;text-transform:uppercase;margin-bottom:3px}
+.promo-title{font-size:.95rem;font-weight:800;color:#fff;line-height:1.2;margin-bottom:2px}
+.promo-sub{font-size:.65rem;color:rgba(255,255,255,.6)}
+.promo-icon{font-size:2.4rem;flex-shrink:0}
+.promo-btn{
+  background:var(--amber);color:#1a1d1b;
+  border:none;border-radius:var(--r-xs);
+  padding:7px 14px;font-family:'Plus Jakarta Sans',sans-serif;
+  font-size:.7rem;font-weight:800;cursor:pointer;
+  white-space:nowrap;margin-top:10px;
+  display:inline-flex;align-items:center;gap:5px;
+  transition:all .15s;
+}
+.promo-btn:hover{background:#f59e0b}
+
+/* tracker section */
+.tracker-section{background:#fff;border-radius:var(--r-xl);margin:14px 14px 0;overflow:hidden;box-shadow:var(--sh-xs)}
+.tracker-hdr{padding:14px 16px 10px;border-bottom:1px solid var(--border)}
+.tracker-hdr-title{font-size:.78rem;font-weight:700;color:var(--text)}
+.tracker-main{padding:14px 16px;border-bottom:1px solid var(--bg)}
+.tm-top{display:flex;align-items:center;gap:10px;margin-bottom:12px}
+.tm-icon{width:36px;height:36px;background:var(--green-l);border-radius:10px;display:flex;align-items:center;justify-content:center;font-size:1rem}
+.tm-info{flex:1}
+.tm-title{font-size:.8rem;font-weight:700;color:var(--text)}
+.tm-sub{font-size:.62rem;color:var(--text-3);margin-top:1px}
+.tm-actions{display:flex;gap:8px}
+.tm-action-btn{width:30px;height:30px;border-radius:8px;border:1.5px solid var(--border);display:flex;align-items:center;justify-content:center;font-size:.85rem;cursor:pointer;background:#fff;transition:all .15s}
+.tm-action-btn:hover{border-color:var(--green);background:var(--green-xl)}
+.macro-grid{display:grid;grid-template-columns:1fr 1fr;gap:6px 16px;margin-bottom:12px}
+.macro-item{}
+.macro-label{font-size:.6rem;color:var(--text-3);font-weight:600;margin-bottom:3px}
+.macro-bar{height:4px;background:var(--bg);border-radius:2px;overflow:hidden}
+.macro-fill{height:100%;border-radius:2px;background:var(--green);width:0%}
+.unlock-macros-btn{
+  width:100%;padding:10px;
+  background:var(--green);color:#fff;
+  border:none;border-radius:var(--r-xs);
+  font-family:'Plus Jakarta Sans',sans-serif;font-size:.75rem;font-weight:700;
+  cursor:pointer;display:flex;align-items:center;justify-content:center;gap:6px;
+  transition:all .2s;
+}
+.gift-banner{
+  margin:0 16px 0;padding:12px 14px;
+  background:var(--green-xl);border:1px solid rgba(0,166,81,.2);
+  border-radius:var(--r-sm);
+  display:flex;align-items:center;justify-content:space-between;
+  cursor:pointer;
+}
+.gift-text{font-size:.72rem;color:var(--green-d);font-weight:600}
+.gift-arrow{font-size:.85rem;color:var(--green)}
+/* tracker rows */
+.tracker-row{
+  display:flex;align-items:center;gap:12px;
+  padding:12px 16px;border-bottom:1px solid var(--bg);
+  cursor:pointer;transition:background .15s;
+}
+.tracker-row:hover{background:var(--bg)}
+.tracker-row:last-child{border-bottom:none}
+.tr-icon{width:32px;height:32px;border-radius:9px;background:var(--bg);display:flex;align-items:center;justify-content:center;font-size:.9rem;flex-shrink:0}
+.tr-info{flex:1}
+.tr-title{font-size:.76rem;font-weight:600;color:var(--text)}
+.tr-sub{font-size:.6rem;color:var(--text-3);margin-top:1px}
+.tr-add{width:28px;height:28px;border-radius:50%;border:1.5px solid var(--border);display:flex;align-items:center;justify-content:center;font-size:.9rem;color:var(--text-3);flex-shrink:0}
+/* day 6 notification banner */
+.day6-banner{
+  margin:14px 14px 0;
+  background:linear-gradient(135deg,#0a1f12,#0d2a1a);
+  border-radius:var(--r-lg);
+  padding:16px;
+  border:1px solid rgba(0,166,81,.25);
+  cursor:pointer;
+  transition:opacity .2s;
+  animation:fadeUp .5s ease both;
+}
+.day6-banner:hover{opacity:.9}
+.d6-top{display:flex;align-items:center;gap:10px;margin-bottom:10px}
+.d6-icon{width:38px;height:38px;background:var(--green);border-radius:11px;display:flex;align-items:center;justify-content:center;font-size:1.1rem;flex-shrink:0;animation:pulse-ring 2s ease infinite}
+.d6-title{font-size:.82rem;font-weight:700;color:#fff}
+.d6-sub{font-size:.65rem;color:rgba(255,255,255,.55);margin-top:1px}
+.d6-action{
+  width:100%;padding:11px;
+  background:var(--green);color:#fff;border:none;border-radius:var(--r-sm);
+  font-family:'Plus Jakarta Sans',sans-serif;font-size:.78rem;font-weight:700;
+  cursor:pointer;display:flex;align-items:center;justify-content:center;gap:6px;
+  transition:all .2s;
+}
+.d6-action:hover{background:var(--green-d)}
+.d6-dismiss{text-align:center;margin-top:8px;font-size:.62rem;color:rgba(255,255,255,.35);cursor:pointer}
+
+/* today logs */
+.logs-row{display:flex;gap:8px;padding:12px 14px}
+.log-chip{flex:1;border-radius:var(--r-md);padding:14px 10px;text-align:center}
+.log-chip.food{background:#fde8d8}
+.log-chip.activity{background:#f0e6fb}
+.log-chip.sleep{background:#dbeafe}
+.log-chip.ai{background:var(--green);display:flex;align-items:center;justify-content:center;font-size:1.2rem}
+.log-chip-icon{font-size:1.3rem;margin-bottom:3px}
+.log-chip-label{font-size:.58rem;font-weight:600;color:var(--text-2)}
+
+/* ═══════════════════════════════════════════
+   SCREEN 2 — CART REVIEW & WALLET
+═══════════════════════════════════════════ */
+#s-cart{background:var(--bg)}
+.cart-header{
+  background:var(--dark-header);
+  padding:10px 18px 18px;flex-shrink:0;
+}
+.ch-top{display:flex;align-items:center;justify-content:space-between;margin-bottom:12px}
+.ch-title{font-size:1rem;font-weight:800;color:#fff}
+.ch-badge{background:var(--green);color:#fff;font-size:.6rem;font-weight:800;padding:3px 10px;border-radius:var(--r-pill)}
+.ch-sub{font-size:.65rem;color:rgba(255,255,255,.5)}
+.week-chips{display:flex;gap:6px;margin-top:12px}
+.wchip{
+  padding:5px 14px;border-radius:var(--r-pill);
+  font-size:.65rem;font-weight:700;
+  border:1px solid rgba(255,255,255,.2);color:rgba(255,255,255,.5);
+  cursor:pointer;transition:all .2s;
+}
+.wchip.active{background:rgba(255,255,255,.12);color:#fff;border-color:rgba(255,255,255,.3)}
+
+.cart-items-card{margin:14px 14px 0;background:#fff;border-radius:var(--r-lg);overflow:hidden;box-shadow:var(--sh-xs)}
+.cic-hdr{padding:12px 16px;border-bottom:1px solid var(--border);display:flex;align-items:center;justify-content:space-between}
+.cic-title{font-size:.78rem;font-weight:700;color:var(--text)}
+.cic-edit{font-size:.65rem;font-weight:700;color:var(--green);cursor:pointer}
+.cart-item-row{display:flex;align-items:center;gap:11px;padding:10px 16px;border-bottom:1px solid var(--bg)}
+.cart-item-row:last-child{border-bottom:none}
+.cir-img{width:38px;height:38px;background:var(--green-l);border-radius:10px;display:flex;align-items:center;justify-content:center;font-size:1.2rem;flex-shrink:0}
+.cir-info{flex:1}
+.cir-name{font-size:.74rem;font-weight:600;color:var(--text)}
+.cir-qty{font-size:.6rem;color:var(--text-3);margin-top:1px}
+.cir-price{font-size:.74rem;font-weight:700;color:var(--text)}
+.cir-add{
+  width:28px;height:28px;background:var(--green-l);border-radius:50%;
+  display:flex;align-items:center;justify-content:center;font-size:.9rem;color:var(--green);
+  cursor:pointer;font-weight:700;border:none;transition:all .15s;
+}
+.cir-add:hover{background:var(--green);color:#fff}
+.cart-total-row{padding:12px 16px;background:var(--bg);display:flex;justify-content:space-between;align-items:center}
+.ctr-label{font-size:.72rem;color:var(--text-2);font-weight:600}
+.ctr-amount{font-size:.95rem;font-weight:800;color:var(--text)}
+
+/* wallet section */
+.wallet-section{margin:12px 14px 0;background:#fff;border-radius:var(--r-lg);overflow:hidden;box-shadow:var(--sh-xs)}
+.ws-hdr{padding:14px 16px 12px;border-bottom:1px solid var(--border);display:flex;align-items:center;gap:8px}
+.ws-icon{width:28px;height:28px;background:var(--green-l);border-radius:8px;display:flex;align-items:center;justify-content:center;font-size:.85rem}
+.ws-title{font-size:.8rem;font-weight:700;color:var(--text);flex:1}
+.ws-balance{font-size:.65rem;color:var(--text-3)}
+
+.pay-option{
+  padding:14px 16px;border-bottom:1px solid var(--bg);
+  display:flex;align-items:flex-start;gap:12px;cursor:pointer;
+  transition:background .15s;position:relative;overflow:hidden;
+}
+.pay-option:hover{background:var(--bg)}
+.pay-option.recommended{background:var(--green-xl);border:1.5px solid rgba(0,166,81,.25);border-radius:0;margin:0}
+.po-radio{
+  width:20px;height:20px;border-radius:50%;border:2px solid var(--border);
+  display:flex;align-items:center;justify-content:center;flex-shrink:0;margin-top:1px;
+  transition:all .2s;
+}
+.po-radio.selected{background:var(--green);border-color:var(--green)}
+.po-radio.selected::after{content:'';width:7px;height:7px;background:#fff;border-radius:50%;display:block}
+.po-body{flex:1}
+.po-title{font-size:.78rem;font-weight:700;color:var(--text)}
+.po-desc{font-size:.64rem;color:var(--text-2);line-height:1.55;margin-top:3px}
+.po-amount{font-size:.9rem;font-weight:800;color:var(--text)}
+.rec-tag{
+  position:absolute;top:10px;right:14px;
+  background:var(--green);color:#fff;
+  font-size:.52rem;font-weight:800;
+  padding:3px 8px;border-radius:var(--r-pill);
+  text-transform:uppercase;letter-spacing:.5px;
+}
+.wallet-benefits{
+  padding:12px 16px;background:linear-gradient(135deg,var(--green-xl),#fff);
+  border-top:1px solid rgba(0,166,81,.12);
+}
+.wb-item{display:flex;align-items:center;gap:7px;margin-bottom:6px;font-size:.65rem;color:var(--green-d)}
+.wb-item:last-child{margin-bottom:0}
+.wb-check{font-size:.75rem}
+.checkout-btn-wrap{padding:14px 14px 0}
+
+/* ═══════════════════════════════════════════
+   SCREEN 3 — MANDATE CONFIRMED
+═══════════════════════════════════════════ */
+#s-mandate{background:var(--bg)}
+.mandate-hero{
+  background:linear-gradient(180deg,#f0fdf5,var(--bg));
+  padding:32px 24px 24px;text-align:center;flex-shrink:0;
+}
+.mandate-check{
+  width:80px;height:80px;
+  background:var(--green);border-radius:50%;
+  display:flex;align-items:center;justify-content:center;
+  margin:0 auto 18px;
+  animation:popIn .6s cubic-bezier(.34,1.56,.64,1) .1s both;
+  box-shadow:0 0 0 12px rgba(0,166,81,.1),0 8px 32px rgba(0,166,81,.3);
+}
+.mandate-title{font-size:1.3rem;font-weight:800;color:var(--text);letter-spacing:-.4px;margin-bottom:6px}
+.mandate-sub{font-size:.78rem;color:var(--text-2);line-height:1.6}
+
+.mandate-card{margin:0 14px 12px;background:#fff;border-radius:var(--r-lg);padding:16px;box-shadow:var(--sh-xs);border:1px solid var(--border-card)}
+.mc-row{display:flex;justify-content:space-between;align-items:center;padding:8px 0;border-bottom:1px solid var(--bg)}
+.mc-row:last-child{border-bottom:none}
+.mc-label{font-size:.7rem;color:var(--text-3);font-weight:500}
+.mc-val{font-size:.78rem;font-weight:700;color:var(--text)}
+.mc-val.green{color:var(--green)}
+.mc-val.large{font-size:1.1rem;font-weight:800}
+
+.mental-accounting-card{
+  margin:0 14px 12px;
+  background:linear-gradient(135deg,#fffbeb,#fef3c7);
+  border:1px solid #fcd34d;border-radius:var(--r-lg);padding:14px;
+}
+.mac-title{font-size:.72rem;font-weight:700;color:#78350f;margin-bottom:6px;display:flex;align-items:center;gap:6px}
+.mac-text{font-size:.66rem;color:#92400e;line-height:1.55}
+.mac-highlight{background:#fcd34d;border-radius:4px;padding:1px 5px;font-weight:700}
+
+/* ═══════════════════════════════════════════
+   SCREEN 4 — WEEK 3 CART (habit loop)
+═══════════════════════════════════════════ */
+#s-week3{background:var(--bg)}
+
+/* auto-order banner */
+.auto-order-banner{
+  margin:14px 14px 0;
+  background:linear-gradient(135deg,#0a1f12,#0d2a1a);
+  border-radius:var(--r-lg);padding:14px 16px;
+  border:1px solid rgba(0,166,81,.3);
+}
+.aob-top{display:flex;align-items:center;gap:10px;margin-bottom:8px}
+.aob-badge{
+  background:var(--green);color:#fff;font-size:.55rem;font-weight:800;
+  padding:3px 8px;border-radius:var(--r-pill);text-transform:uppercase;letter-spacing:.5px;
+}
+.aob-title{font-size:.82rem;font-weight:700;color:#fff}
+.aob-sub{font-size:.64rem;color:rgba(255,255,255,.5);line-height:1.5;margin-bottom:10px}
+.aob-approve{
+  width:100%;padding:11px;background:var(--green);color:#fff;border:none;
+  border-radius:var(--r-sm);font-family:'Plus Jakarta Sans',sans-serif;
+  font-size:.78rem;font-weight:700;cursor:pointer;transition:all .2s;
+  display:flex;align-items:center;justify-content:center;gap:6px;
+}
+.aob-approve:hover{background:var(--green-d)}
+
+/* wallet balance card */
+.wallet-bal-card{
+  margin:12px 14px 0;background:#fff;border-radius:var(--r-lg);
+  padding:14px 16px;box-shadow:var(--sh-xs);border:1px solid var(--border-card);
+  display:flex;align-items:center;gap:12px;
+}
+.wbc-icon{width:42px;height:42px;background:var(--green-l);border-radius:12px;display:flex;align-items:center;justify-content:center;font-size:1.1rem;flex-shrink:0}
+.wbc-info{flex:1}
+.wbc-label{font-size:.62rem;color:var(--text-3);font-weight:600;margin-bottom:2px}
+.wbc-amount{font-size:1.2rem;font-weight:800;color:var(--text);letter-spacing:-.5px}
+.wbc-sub{font-size:.6rem;color:var(--green);font-weight:600;margin-top:1px}
+.wbc-action{font-size:.65rem;font-weight:700;color:var(--green);cursor:pointer}
+
+/* ═══════════════════════════════════════════
+   SCREEN 5 — PRO UPSELL
+═══════════════════════════════════════════ */
+#s-pro{background:var(--bg)}
+.pro-hero{
+  background:linear-gradient(135deg,#1a1014,#2d0d1a);
+  padding:10px 18px 24px;flex-shrink:0;position:relative;overflow:hidden;
+}
+.pro-hero::before{
+  content:'';position:absolute;top:-60px;right:-60px;
+  width:200px;height:200px;
+  background:radial-gradient(circle,rgba(253,186,116,.15),transparent 70%);
+  border-radius:50%;
+}
+.pro-eyebrow{font-size:.6rem;font-weight:800;color:var(--amber);letter-spacing:1.5px;text-transform:uppercase;margin-bottom:6px}
+.pro-title{font-size:1.2rem;font-weight:800;color:#fff;line-height:1.25;margin-bottom:6px}
+.pro-sub{font-size:.7rem;color:rgba(255,255,255,.55);line-height:1.5}
+.pro-stats{display:flex;gap:8px;margin-top:14px}
+.pro-stat{flex:1;background:rgba(255,255,255,.07);border:1px solid rgba(255,255,255,.12);border-radius:var(--r-sm);padding:10px 8px;text-align:center}
+.ps-val{font-size:1rem;font-weight:800;color:#fff}
+.ps-lbl{font-size:.58rem;color:rgba(255,255,255,.4);margin-top:2px}
+
+/* chef card */
+.chef-upsell-card{
+  margin:14px 14px 0;background:#fff;border-radius:var(--r-lg);
+  overflow:hidden;box-shadow:var(--sh-sm);border:1px solid var(--border-card);
+}
+.cuc-hero{
+  height:130px;
+  background:linear-gradient(145deg,#fff8f0,#fde8d0 40%,#fcd9b0);
+  display:flex;align-items:center;justify-content:center;
+  position:relative;overflow:hidden;
+}
+.cuc-hero-food{font-size:4.5rem;animation:fadeUp .5s ease .2s both}
+.cuc-hero-badge{
+  position:absolute;top:10px;right:10px;
+  background:linear-gradient(135deg,var(--amber),#d97706);
+  border-radius:var(--r-pill);padding:4px 10px;
+  font-size:.58rem;font-weight:800;color:#fff;
+  box-shadow:0 2px 8px rgba(217,119,6,.3);
+}
+.cuc-body{padding:14px 16px}
+.cuc-title{font-size:.95rem;font-weight:800;color:var(--text);margin-bottom:6px}
+.cuc-desc{font-size:.7rem;color:var(--text-2);line-height:1.6;margin-bottom:12px}
+.chef-row{
+  display:flex;align-items:center;gap:10px;
+  background:var(--bg);border-radius:var(--r-sm);padding:10px 12px;
+  border:1px solid var(--border);
+}
+.chef-av{width:38px;height:38px;background:linear-gradient(135deg,var(--amber),#d97706);border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:1.1rem;flex-shrink:0;box-shadow:0 0 0 2px rgba(245,158,11,.3)}
+.chef-info{flex:1}
+.chef-name{font-size:.74rem;font-weight:700;color:var(--text)}
+.chef-cred{font-size:.6rem;color:var(--text-3)}
+.chef-price{background:var(--green-l);border:1px solid rgba(0,166,81,.2);border-radius:10px;padding:4px 10px}
+.chef-price-val{font-size:.7rem;font-weight:800;color:var(--green-d)}
+.chef-price-lbl{font-size:.55rem;color:var(--green);text-align:center}
+
+/* opt-in */
+.opt-in-section{margin:12px 14px 0;background:#fff;border-radius:var(--r-lg);padding:14px 16px;box-shadow:var(--sh-xs);border:1px solid var(--border-card)}
+.oi-title{font-size:.72rem;font-weight:700;color:var(--text);margin-bottom:10px}
+.opt-in-row{
+  display:flex;align-items:flex-start;gap:11px;
+  padding:12px;background:var(--green-xl);
+  border:1.5px solid rgba(0,166,81,.2);border-radius:var(--r-sm);
+  cursor:pointer;transition:all .2s;
+}
+.opt-in-row.checked{background:var(--green-l);border-color:var(--green)}
+.custom-checkbox{
+  width:20px;height:20px;border-radius:5px;border:2px solid var(--border);
+  display:flex;align-items:center;justify-content:center;flex-shrink:0;
+  transition:all .2s;margin-top:1px;background:#fff;
+}
+.custom-checkbox.checked{background:var(--green);border-color:var(--green)}
+.oi-text{font-size:.7rem;color:var(--text);line-height:1.55}
+.oi-text strong{color:var(--green-d)}
+.oi-legal{font-size:.58rem;color:var(--text-3);margin-top:4px;line-height:1.45}
+.dpdp-note{
+  margin:10px 0 0;padding:10px 12px;
+  background:#f0f9ff;border:1px solid #bae6fd;border-radius:var(--r-sm);
+  font-size:.62rem;color:#0369a1;line-height:1.5;
+  display:flex;gap:7px;align-items:flex-start;
+}
+.dpdp-icon{font-size:.8rem;flex-shrink:0;margin-top:1px}
+.price-breakdown{
+  margin:10px 0 0;padding:10px 12px;background:var(--bg);border-radius:var(--r-sm);
+}
+.pb-row{display:flex;justify-content:space-between;padding:3px 0}
+.pb-label{font-size:.65rem;color:var(--text-3)}
+.pb-val{font-size:.65rem;font-weight:700;color:var(--text)}
+.pb-total .pb-label{font-size:.72rem;font-weight:700;color:var(--text)}
+.pb-total .pb-val{font-size:.82rem;font-weight:800;color:var(--green)}
+
+/* ═══════════════════════════════════════════
+   SCREEN 6 — AGENTIC AI CHECKOUT (Phase 4)
+═══════════════════════════════════════════ */
+#s-agent{background:#0a0f0a}
+.agent-header{
+  background:linear-gradient(135deg,#050c05,#0a180a);
+  padding:10px 18px 20px;flex-shrink:0;
+  border-bottom:1px solid rgba(0,166,81,.15);
+}
+.agent-logo-row{display:flex;align-items:center;justify-content:space-between;margin-bottom:14px}
+.agent-logo{display:flex;align-items:center;gap:8px}
+.agent-logo-dot{width:30px;height:30px;background:linear-gradient(135deg,var(--green),var(--green-d));border-radius:9px;display:flex;align-items:center;justify-content:center;font-size:.9rem;box-shadow:0 3px 10px rgba(0,166,81,.35)}
+.agent-logo-text{font-size:.9rem;font-weight:800;color:#fff}
+.ai-pill{
+  background:rgba(99,102,241,.15);border:1px solid rgba(99,102,241,.3);
+  border-radius:var(--r-pill);padding:4px 10px;
+  font-size:.58rem;font-weight:800;color:#a5b4fc;
+  display:flex;align-items:center;gap:5px;letter-spacing:.5px;text-transform:uppercase;
+}
+.ai-blink{width:6px;height:6px;background:#818cf8;border-radius:50%;animation:dot-blink 1.2s ease infinite}
+.agent-title{font-size:1.1rem;font-weight:800;color:#fff;letter-spacing:-.4px;margin-bottom:3px}
+.agent-sub{font-size:.65rem;color:rgba(255,255,255,.4)}
+
+/* scanning animation */
+.scan-strip{
+  display:flex;align-items:center;gap:8px;
+  background:rgba(0,166,81,.08);border:1px solid rgba(0,166,81,.15);
+  border-radius:var(--r-sm);padding:10px 12px;margin-top:12px;
+}
+.scan-icon{font-size:.85rem;animation:spin 2s linear infinite}
+.scan-text{font-size:.65rem;color:rgba(255,255,255,.6);font-weight:600}
+.scan-count{font-size:.65rem;color:var(--green);font-weight:700;margin-left:auto}
+
+/* price comparison */
+.compare-section{margin:14px 14px 0}
+.cs-label{font-size:.6rem;font-weight:800;color:rgba(255,255,255,.3);letter-spacing:1px;text-transform:uppercase;margin-bottom:8px}
+.platform-row{
+  background:rgba(255,255,255,.04);border:1px solid rgba(255,255,255,.08);
+  border-radius:var(--r-md);padding:12px 14px;margin-bottom:7px;
+  display:flex;align-items:center;gap:11px;
+  transition:all .2s;cursor:pointer;
+}
+.platform-row.best{background:rgba(0,166,81,.08);border-color:rgba(0,166,81,.3);box-shadow:0 0 0 1px rgba(0,166,81,.1)}
+.platform-row.rejected{opacity:.4}
+.platform-logo{width:32px;height:32px;border-radius:9px;display:flex;align-items:center;justify-content:center;font-size:.9rem;flex-shrink:0}
+.pl-swiggy{background:rgba(252,128,25,.15)}
+.pl-zepto{background:rgba(139,92,246,.15)}
+.pl-blinkit{background:rgba(255,214,0,.15)}
+.pl-amazon{background:rgba(255,153,0,.12)}
+.platform-info{flex:1}
+.pi-name{font-size:.74rem;font-weight:700;color:rgba(255,255,255,.8)}
+.pi-eta{font-size:.6rem;color:rgba(255,255,255,.35);margin-top:1px}
+.platform-price{text-align:right}
+.pp-val{font-size:.85rem;font-weight:800;color:rgba(255,255,255,.8)}
+.pp-val.best-price{color:#4ade80;font-size:.95rem}
+.pp-val.crossed{text-decoration:line-through;color:rgba(255,255,255,.3);font-size:.75rem}
+.best-badge{background:var(--green);color:#fff;font-size:.52rem;font-weight:800;padding:2px 7px;border-radius:5px;text-transform:uppercase;display:block;margin-top:3px;text-align:center}
+.savings-banner{
+  background:rgba(74,222,128,.08);border:1px solid rgba(74,222,128,.2);
+  border-radius:var(--r-sm);padding:10px 12px;margin-bottom:14px;
+  display:flex;align-items:center;justify-content:space-between;
+}
+.sb-text{font-size:.65rem;color:rgba(255,255,255,.5)}
+.sb-amount{font-size:.82rem;font-weight:800;color:#4ade80}
+
+/* Razorpay UPI Reserve */
+.razorpay-section{margin:0 14px;background:rgba(255,255,255,.04);border:1px solid rgba(255,255,255,.1);border-radius:var(--r-lg);overflow:hidden}
+.rps-header{padding:12px 14px;border-bottom:1px solid rgba(255,255,255,.07);display:flex;align-items:center;justify-content:space-between}
+.rps-logo{background:rgba(42,100,246,.2);border:1px solid rgba(42,100,246,.25);border-radius:7px;padding:4px 10px;font-size:.62rem;font-weight:800;color:#93c5fd;letter-spacing:.3px}
+.rps-title{font-size:.8rem;font-weight:700;color:rgba(255,255,255,.85)}
+.security-row{display:flex;align-items:center;gap:5px}
+.sec-badge{background:rgba(74,222,128,.1);border:1px solid rgba(74,222,128,.2);border-radius:6px;padding:3px 8px;font-size:.58rem;font-weight:700;color:#4ade80;display:flex;align-items:center;gap:3px}
+.upi-detail-row{padding:12px 14px;border-bottom:1px solid rgba(255,255,255,.06);display:flex;gap:10px;align-items:center}
+.udr-icon{width:34px;height:34px;background:rgba(99,102,241,.15);border-radius:9px;display:flex;align-items:center;justify-content:center;font-size:.9rem;flex-shrink:0}
+.udr-label{font-size:.6rem;color:rgba(255,255,255,.4)}
+.udr-val{font-size:.74rem;font-weight:700;color:rgba(255,255,255,.85)}
+.reserve-slider-section{padding:12px 14px}
+.rss-label{font-size:.6rem;color:rgba(255,255,255,.4);font-weight:700;letter-spacing:.5px;text-transform:uppercase;margin-bottom:6px}
+.reserve-amount{font-size:1.4rem;font-weight:800;color:#fff;letter-spacing:-1px;margin-bottom:8px}
+.slider-track{height:6px;background:rgba(255,255,255,.1);border-radius:3px;position:relative;cursor:pointer}
+.slider-fill{height:100%;background:linear-gradient(90deg,var(--green),#4ade80);border-radius:3px;transition:width .3s ease}
+.slider-thumb{position:absolute;top:50%;transform:translate(-50%,-50%);width:18px;height:18px;background:#fff;border-radius:50%;border:3px solid var(--green);box-shadow:0 2px 8px rgba(0,0,0,.3);cursor:grab;transition:left .3s ease}
+.slider-labels{display:flex;justify-content:space-between;margin-top:4px}
+.sl-lbl{font-size:.55rem;color:rgba(255,255,255,.3)}
+.agent-note{padding:10px 12px;background:rgba(74,222,128,.05);border-top:1px solid rgba(74,222,128,.1);font-size:.62rem;color:rgba(255,255,255,.35);line-height:1.55;display:flex;gap:7px;align-items:flex-start}
+.mandate-btn-wrap{padding:12px 14px 0}
+.mandate-btn{
+  width:100%;padding:15px;border:none;border-radius:var(--r-sm);
+  font-family:'Plus Jakarta Sans',sans-serif;font-size:.88rem;font-weight:800;
+  cursor:pointer;transition:all .2s;display:flex;align-items:center;justify-content:center;gap:8px;
+  background:linear-gradient(135deg,#4f46e5,#3730a3 50%,#166534);
+  color:#fff;
+  box-shadow:0 4px 20px rgba(79,70,229,.25),0 4px 20px rgba(0,166,81,.15);
+}
+.mandate-btn:hover{transform:translateY(-1px);box-shadow:0 6px 28px rgba(79,70,229,.35)}
+.compliance-row{display:flex;justify-content:center;gap:12px;padding:10px 14px 0}
+.comp-item{display:flex;align-items:center;gap:4px;font-size:.58rem;color:rgba(255,255,255,.25)}
+
+/* ═══════════════════════════════════════════
+   SCREEN 7 — AGENTIC SUCCESS
+═══════════════════════════════════════════ */
+#s-agent-done{background:#0a0f0a}
+.agent-done-body{flex:1;display:flex;flex-direction:column;align-items:center;padding:20px 24px 0;text-align:center;overflow-y:auto}
+.agent-done-body::-webkit-scrollbar{display:none}
+.agent-ring{
+  width:88px;height:88px;
+  background:linear-gradient(135deg,#4f46e5,var(--green));
+  border-radius:50%;display:flex;align-items:center;justify-content:center;
+  font-size:2.2rem;margin-bottom:18px;
+  box-shadow:0 0 0 14px rgba(79,70,229,.1),0 8px 32px rgba(79,70,229,.3);
+  animation:popIn .6s cubic-bezier(.34,1.56,.64,1) .1s both;
+}
+.ad-title{font-size:1.4rem;font-weight:800;color:#fff;letter-spacing:-.5px;margin-bottom:6px}
+.ad-sub{font-size:.76rem;color:rgba(255,255,255,.45);line-height:1.6;margin-bottom:22px}
+.agent-tx-card{
+  background:rgba(255,255,255,.04);border:1px solid rgba(255,255,255,.1);
+  border-radius:var(--r-lg);padding:16px;width:100%;margin-bottom:14px;text-align:left;
+}
+.atx-row{display:flex;justify-content:space-between;align-items:center;padding:7px 0;border-bottom:1px solid rgba(255,255,255,.07)}
+.atx-row:last-child{border-bottom:none}
+.atx-label{font-size:.66rem;color:rgba(255,255,255,.4)}
+.atx-val{font-size:.74rem;font-weight:700;color:rgba(255,255,255,.85)}
+.atx-val.green{color:#4ade80}
+.atx-val.purple{color:#a5b4fc}
+.atx-val.savings{font-size:.8rem;font-weight:800;color:#4ade80}
+
+.future-strip{
+  background:rgba(255,255,255,.03);border:1px solid rgba(255,255,255,.08);
+  border-radius:var(--r-lg);padding:14px;width:100%;margin-bottom:14px;text-align:left;
+}
+.fs-title{font-size:.7rem;font-weight:700;color:rgba(255,255,255,.6);margin-bottom:10px;display:flex;align-items:center;gap:6px}
+.fs-row{display:flex;align-items:center;gap:9px;padding:8px 0;border-bottom:1px solid rgba(255,255,255,.06)}
+.fs-row:last-child{border-bottom:none}
+.fs-icon{font-size:.95rem;flex-shrink:0}
+.fs-text{font-size:.67rem;color:rgba(255,255,255,.5);line-height:1.45}
+.fs-text strong{color:rgba(255,255,255,.8)}
+
+.agent-done-btns{display:flex;flex-direction:column;gap:8px;width:100%;padding-bottom:8px}
+.adb-primary{width:100%;padding:14px;background:var(--green);color:#fff;border:none;border-radius:var(--r-sm);font-family:'Plus Jakarta Sans',sans-serif;font-size:.88rem;font-weight:700;cursor:pointer;box-shadow:0 4px 18px rgba(0,166,81,.35);transition:all .2s}
+.adb-primary:hover{transform:translateY(-1px)}
+.adb-sec{width:100%;padding:13px;background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.12);border-radius:var(--r-sm);font-family:'Plus Jakarta Sans',sans-serif;font-size:.82rem;font-weight:600;color:rgba(255,255,255,.6);cursor:pointer;transition:all .2s}
+
+/* ════════════════
+   SIDEBAR
+════════════════ */
+.sidebar{width:256px;flex-shrink:0;position:sticky;top:32px;height:fit-content}
+.sb-card{background:#fff;border-radius:18px;padding:18px;box-shadow:0 4px 24px rgba(0,0,0,.07);border:1px solid #e8ede9;margin-bottom:14px}
+.sb-card-title{font-size:.82rem;font-weight:800;color:var(--text);margin-bottom:12px;display:flex;align-items:center;gap:6px}
+.phase-step{display:flex;gap:10px;margin-bottom:10px;align-items:flex-start;cursor:pointer;border-radius:10px;padding:6px 6px;transition:background .15s}
+.phase-step:hover{background:var(--bg)}
+.phase-step:last-child{margin-bottom:0}
+.ps-num{width:24px;height:24px;border-radius:8px;background:var(--bg);border:1px solid var(--border);display:flex;align-items:center;justify-content:center;font-size:.6rem;font-weight:800;color:var(--text-3);flex-shrink:0;transition:all .2s}
+.ps-num.active{background:var(--green);color:#fff;border-color:var(--green)}
+.ps-num.done{background:#166534;color:#fff;border-color:#166534}
+.ps-body{flex:1}
+.ps-title{font-size:.72rem;font-weight:700;color:var(--text);line-height:1.2}
+.ps-title.done{color:var(--text-3);text-decoration:line-through}
+.ps-desc{font-size:.62rem;color:var(--text-2);margin-top:2px;line-height:1.4}
+.ps-connector{width:2px;height:10px;background:var(--border);margin:1px 0 1px 17px;border-radius:1px}
+.ps-connector.done{background:var(--green)}
+.sb-insights-card{background:linear-gradient(135deg,#0a1f12,#0d2a1a);border-radius:18px;padding:18px;margin-bottom:14px;border:1px solid rgba(0,166,81,.2)}
+.si-title{font-size:.78rem;font-weight:700;color:#fff;margin-bottom:10px}
+.si-item{font-size:.64rem;color:rgba(255,255,255,.5);line-height:1.55;margin-bottom:8px;padding-bottom:8px;border-bottom:1px solid rgba(255,255,255,.07)}
+.si-item:last-child{margin-bottom:0;padding-bottom:0;border-bottom:none}
+.si-item strong{color:rgba(255,255,255,.85)}
+</style>
+</head>
+<body>
+
+<!-- ═══════════════ PHONE ═══════════════ -->
+<div class="phone-wrap">
+  <div class="phone-shell">
+    <div class="phone-inner">
+      <div class="dynamic-island"><div class="di-pill"></div><div class="di-cam"></div></div>
+
+      <!-- ═══ S1: HEALTHIFY HOME ═══ -->
+      <div class="screen active" id="s-home">
+        <div class="sb light" style="background:var(--dark-header);margin-top:34px">
+          <span id="t-home">9:41</span>
+          <div class="sb-r"><span>●●●</span><span>WiFi</span><span>■</span></div>
+        </div>
+        <div class="home-header">
+          <div class="hh-top">
+            <div class="hh-avatar">G</div>
+            <div class="hh-badge">🎁 Free Trial Expired</div>
+            <div class="hh-cal">📅</div>
+          </div>
+          <div class="promo-banner" onclick="nav('s-home','s-cart')">
+            <div class="promo-text-block">
+              <div class="promo-eyebrow">Week 2 Ready</div>
+              <div class="promo-title">Your groceries are running low! 🛒</div>
+              <div class="promo-sub">Ready for Week 2's meal plan to hit your doorstep?</div>
+              <button class="promo-btn">Review Cart →</button>
+            </div>
+            <div class="promo-icon">📦</div>
+          </div>
+        </div>
+        <div class="scroll" id="home-scroll" style="background:var(--bg)">
+          <div class="tracker-section" style="margin:14px 14px 0">
+            <div class="tracker-hdr"><div class="tracker-hdr-title">Your Trackers</div></div>
+            <div class="tracker-main">
+              <div class="tm-top">
+                <div class="tm-icon">🍽️</div>
+                <div class="tm-info"><div class="tm-title">Track Food</div><div class="tm-sub">Eat 2,700 cal</div></div>
+                <div class="tm-actions">
+                  <div class="tm-action-btn">📷</div>
+                  <div class="tm-action-btn" style="color:var(--green);border-color:rgba(0,166,81,.3)">＋</div>
+                </div>
+              </div>
+              <div class="macro-grid">
+                <div class="macro-item"><div class="macro-label">Protein: 0%</div><div class="macro-bar"><div class="macro-fill" style="width:0%"></div></div></div>
+                <div class="macro-item"><div class="macro-label">Carb: 0%</div><div class="macro-bar"><div class="macro-fill" style="width:0%"></div></div></div>
+                <div class="macro-item"><div class="macro-label">Fat: 0%</div><div class="macro-bar"><div class="macro-fill" style="width:0%"></div></div></div>
+                <div class="macro-item"><div class="macro-label">Fibre: 0%</div><div class="macro-bar"><div class="macro-fill" style="width:0%"></div></div></div>
+              </div>
+              <button class="unlock-macros-btn">🔓 Unlock Macros</button>
+            </div>
+            <div class="gift-banner" style="margin:0;border-radius:0;border-left:none;border-right:none;border-bottom:none">
+              <span class="gift-text">🎁 Click to Unlock Your New Year Gift</span>
+              <span class="gift-arrow">→</span>
+            </div>
+            <div class="tracker-row"><div class="tr-icon">⚖️</div><div class="tr-info"><div class="tr-title">Weight</div><div class="tr-sub">Ideal weight 59–72 Kg</div></div><div class="tr-add">＋</div></div>
+            <div class="tracker-row"><div class="tr-icon">🏃</div><div class="tr-info"><div class="tr-title">Workout</div><div class="tr-sub">52 of 542 cal</div></div><div class="tr-add">＋</div></div>
+            <div class="tracker-row"><div class="tr-icon">👟</div><div class="tr-info"><div class="tr-title">Steps</div><div class="tr-sub">132 of 10,000 steps</div></div><div class="tr-add">↻</div></div>
+            <div class="tracker-row"><div class="tr-icon">🌙</div><div class="tr-info"><div class="tr-title">Sleep</div><div class="tr-sub">Set Up Sleep Goal</div></div><div class="tr-add">＋</div></div>
+            <div class="tracker-row"><div class="tr-icon">💧</div><div class="tr-info"><div class="tr-title">Water</div><div class="tr-sub">Goal: 9 glasses</div></div><div class="tr-add">＋</div></div>
+            <div class="tracker-row" style="color:var(--green)"><div class="tr-icon" style="background:var(--green-l);color:var(--green)">＋</div><div class="tr-info"><div class="tr-title" style="color:var(--green)">Track More</div></div></div>
+          </div>
+          <!-- DAY 6 NOTIFICATION CARD -->
+          <div class="day6-banner" onclick="nav('s-home','s-cart')">
+            <div class="d6-top">
+              <div class="d6-icon">🛒</div>
+              <div>
+                <div class="d6-title">Week 2 Delivery Ready</div>
+                <div class="d6-sub">AI built your meal plan · ₹1,500 · 12 items · Delivery Tuesday</div>
+              </div>
+            </div>
+            <button class="d6-action">Review Week 2 Cart →</button>
+            <div class="d6-dismiss" onclick="event.stopPropagation();this.parentElement.style.display='none'">Remind me later</div>
+          </div>
+          <div class="section-label">Today's Logs</div>
+          <div class="logs-row">
+            <div class="log-chip food"><div class="log-chip-icon">🍴</div><div class="log-chip-label">Food</div></div>
+            <div class="log-chip activity"><div class="log-chip-icon">🏃</div><div class="log-chip-label">Activity</div></div>
+            <div class="log-chip sleep"><div class="log-chip-icon">🌙</div><div class="log-chip-label">Sleep</div></div>
+            <div class="log-chip ai" onclick="nav('s-home','s-cart')">✨</div>
+          </div>
+          <div style="height:16px"></div>
+        </div>
+        <div class="bottom-nav">
+          <div class="bn-item active"><div class="bn-icon">🏠</div><div class="bn-label">Home</div></div>
+          <div class="bn-item"><div class="bn-icon">📷</div><div class="bn-label">Snap</div></div>
+          <div class="bn-fab" onclick="nav('s-home','s-cart')">+</div>
+          <div class="bn-item"><div class="bn-icon">📋</div><div class="bn-label">Plans</div></div>
+          <div class="bn-item"><div class="bn-icon">⚡</div><div class="bn-label">Streaks</div></div>
+        </div>
+      </div>
+
+      <!-- ═══ S2: CART REVIEW ═══ -->
+      <div class="screen hidden" id="s-cart">
+        <div class="sb light" style="background:var(--dark-header);margin-top:34px">
+          <span id="t-cart">9:41</span><div class="sb-r">●●● WiFi ■</div>
+        </div>
+        <div class="cart-header">
+          <div class="ch-top">
+            <div><div class="ch-title">Week 2 Cart 🛒</div><div class="ch-sub">AI-curated · 12 items · Swiggy Instamart</div></div>
+            <div class="ch-badge">Week 2</div>
+          </div>
+          <div class="week-chips">
+            <div class="wchip">Week 1 ✓</div>
+            <div class="wchip active">Week 2</div>
+            <div class="wchip">Week 3</div>
+            <div class="wchip">Week 4</div>
+          </div>
+        </div>
+        <div class="scroll" style="background:var(--bg)">
+          <div class="cart-items-card" style="margin:14px 14px 0">
+            <div class="cic-hdr"><div class="cic-title">Your Grocery Cart</div><div class="cic-edit" onclick="toast('Cart edit opens full meal plan →')">Edit Cart</div></div>
+            <div class="cart-item-row"><div class="cir-img">🥦</div><div class="cir-info"><div class="cir-name">Broccoli</div><div class="cir-qty">500g × 2</div></div><div class="cir-price">₹80</div><button class="cir-add">＋</button></div>
+            <div class="cart-item-row"><div class="cir-img">🧀</div><div class="cir-info"><div class="cir-name">Paneer</div><div class="cir-qty">200g</div></div><div class="cir-price">₹75</div><button class="cir-add">＋</button></div>
+            <div class="cart-item-row"><div class="cir-img">🍎</div><div class="cir-info"><div class="cir-name">Mixed Fruits</div><div class="cir-qty">1kg</div></div><div class="cir-price">₹180</div><button class="cir-add">＋</button></div>
+            <div class="cart-item-row"><div class="cir-img">🥗</div><div class="cir-info"><div class="cir-name">Mixed Salad Greens</div><div class="cir-qty">200g</div></div><div class="cir-price">₹120</div><button class="cir-add">＋</button></div>
+            <div class="cart-item-row" style="border:none"><div class="cir-img">🌾</div><div class="cir-info"><div class="cir-name">Oats + 8 more items</div><div class="cir-qty">See all</div></div><div class="cir-price">₹1,045</div><button class="cir-add" onclick="toast('Viewing all 12 items →')">→</button></div>
+            <div class="cart-total-row"><div class="ctr-label">Cart Total</div><div class="ctr-amount">₹1,500</div></div>
+          </div>
+
+          <!-- WALLET SECTION — The behavioral nudge -->
+          <div class="wallet-section">
+            <div class="ws-hdr">
+              <div class="ws-icon">💳</div>
+              <div class="ws-title">Health Wallet</div>
+              <div class="ws-balance">Balance: ₹0</div>
+            </div>
+            <div class="pay-option" id="po-exact" onclick="selectPayment('exact')">
+              <div class="po-radio" id="r-exact"></div>
+              <div class="po-body">
+                <div class="po-title">Pay Exact Amount</div>
+                <div class="po-desc">Pay ₹1,500 now via UPI / Card. You'll need to checkout manually next week too.</div>
+              </div>
+              <div class="po-amount">₹1,500</div>
+            </div>
+            <div class="pay-option recommended" id="po-wallet" onclick="selectPayment('wallet')">
+              <div class="rec-tag">Recommended</div>
+              <div class="po-radio selected" id="r-wallet"><div></div></div>
+              <div class="po-body">
+                <div class="po-title" style="color:var(--green-d)">Add ₹5,000 to Health Wallet</div>
+                <div class="po-desc">Let AI auto-order groceries for 3+ weeks. You only approve the final cart — no OTPs, no payment delays.</div>
+              </div>
+              <div class="po-amount" style="color:var(--green-d)">₹5,000</div>
+            </div>
+            <div class="wallet-benefits" id="wallet-benefits">
+              <div class="wb-item"><span class="wb-check">✅</span> AI auto-orders your weekly groceries</div>
+              <div class="wb-item"><span class="wb-check">✅</span> Skip checkout — one-tap cart approval</div>
+              <div class="wb-item"><span class="wb-check">✅</span> ₹3,500 balance usable across 2+ weeks</div>
+            </div>
+          </div>
+          <div class="checkout-btn-wrap">
+            <button class="btn-green" id="checkoutBtn" onclick="doCheckout()" style="margin-bottom:8px">
+              <span id="checkoutBtnText">Add ₹5,000 to Wallet & Order</span>
+            </button>
+            <button class="btn-outline" onclick="nav('s-cart','s-home')">← Back to Dashboard</button>
+          </div>
+          <div style="height:16px"></div>
+        </div>
+      </div>
+
+      <!-- ═══ S3: MANDATE CONFIRMED ═══ -->
+      <div class="screen hidden" id="s-mandate">
+        <div class="sb dark" style="background:#fff;margin-top:34px">
+          <span id="t-mandate">9:44</span><div class="sb-r">●●● WiFi ■</div>
+        </div>
+        <div class="top-nav">
+          <div class="back-btn" onclick="nav('s-mandate','s-cart')">←</div>
+          <div class="top-nav-title">Wallet Setup Complete</div>
+        </div>
+        <div class="scroll" style="background:var(--bg)">
+          <div class="mandate-hero">
+            <div class="mandate-check">✅</div>
+            <div class="mandate-title">Health Wallet Funded! 🎉</div>
+            <div class="mandate-sub">Your AI grocery assistant is now active. Week 2 delivery confirmed. Weeks 3 &amp; 4 will auto-order — you just approve.</div>
+          </div>
+          <div class="mandate-card">
+            <div style="font-size:.72rem;font-weight:800;color:var(--text);margin-bottom:8px">Payment Summary</div>
+            <div class="mc-row"><div class="mc-label">Week 2 Groceries</div><div class="mc-val">₹1,500</div></div>
+            <div class="mc-row"><div class="mc-label">Health Wallet Top-up</div><div class="mc-val">₹3,500</div></div>
+            <div class="mc-row"><div class="mc-label">Total Charged Today</div><div class="mc-val large">₹5,000</div></div>
+            <div class="mc-row"><div class="mc-label">Wallet Balance</div><div class="mc-val green">₹3,500 remaining</div></div>
+            <div class="mc-row"><div class="mc-label">Covers</div><div class="mc-val green">~2 more weeks</div></div>
+            <div class="mc-row"><div class="mc-label">Delivery</div><div class="mc-val">Tuesday, 8–10 AM</div></div>
+          </div>
+          <div class="mental-accounting-card">
+            <div class="mac-title">🧠 Psychology Note (for transparency)</div>
+            <div class="mac-text">By funding your Health Wallet, your brain now categorizes this ₹5,000 as <span class="mac-highlight">"spent on health"</span> — a dedicated mental account. This is the <strong>Mental Accounting</strong> effect: you're far more likely to use your grocery plan consistently because the money is already "committed" to this goal.</div>
+          </div>
+          <div class="mandate-card">
+            <div style="font-size:.72rem;font-weight:800;color:var(--text);margin-bottom:8px">📅 Your Auto-Delivery Schedule</div>
+            <div class="mc-row"><div class="mc-label">Week 2 — This Tuesday</div><div class="mc-val green">✓ Confirmed</div></div>
+            <div class="mc-row"><div class="mc-label">Week 3 — Auto-Order</div><div class="mc-val" style="color:var(--amber)">⏳ AI will build cart</div></div>
+            <div class="mc-row"><div class="mc-label">Week 4 — Auto-Order</div><div class="mc-val" style="color:var(--amber)">⏳ AI will build cart</div></div>
+          </div>
+          <div style="padding:0 14px 0">
+            <button class="btn-green" onclick="nav('s-mandate','s-week3')" style="margin-bottom:8px">Skip to Week 3 Preview →</button>
+            <button class="btn-outline" onclick="nav('s-mandate','s-home')">Back to Dashboard</button>
+          </div>
+          <div style="height:16px"></div>
+        </div>
+      </div>
+
+      <!-- ═══ S4: WEEK 3 AUTO-ORDER ═══ -->
+      <div class="screen hidden" id="s-week3">
+        <div class="sb light" style="background:var(--dark-header);margin-top:34px">
+          <span id="t-week3">9:41</span><div class="sb-r">●●● WiFi ■</div>
+        </div>
+        <div class="home-header">
+          <div class="hh-top">
+            <div class="hh-avatar">G</div>
+            <div class="hh-badge">💳 Wallet: ₹3,500</div>
+            <div class="hh-cal">📅</div>
+          </div>
+          <div class="promo-banner" style="background:rgba(0,166,81,.12);border-color:rgba(0,166,81,.3)">
+            <div class="promo-text-block">
+              <div class="promo-eyebrow" style="color:rgba(0,255,100,.6)">Week 3 · Auto-ordered ✓</div>
+              <div class="promo-title">Your cart is ready to approve!</div>
+              <div class="promo-sub">AI built Week 3's plan · ₹1,480 · Tap to review</div>
+            </div>
+            <div class="promo-icon">🤖</div>
+          </div>
+        </div>
+        <div class="scroll" style="background:var(--bg)">
+          <div class="auto-order-banner">
+            <div class="aob-top">
+              <div class="aob-badge">AI AUTO-ORDER</div>
+            </div>
+            <div class="aob-title" style="color:#fff;font-size:.88rem;font-weight:700;margin-bottom:4px">Week 3 Cart Ready — No checkout needed!</div>
+            <div class="aob-sub">Your AI built this week's meal plan based on your goals and nutritional history. Funds auto-deducted from Health Wallet (₹1,480 of ₹3,500).</div>
+            <button class="aob-approve" onclick="nav('s-week3','s-pro')">Review &amp; Approve Cart →</button>
+          </div>
+          <div class="wallet-bal-card">
+            <div class="wbc-icon">💳</div>
+            <div class="wbc-info">
+              <div class="wbc-label">Health Wallet Balance</div>
+              <div class="wbc-amount">₹3,500</div>
+              <div class="wbc-sub">After this order: ₹2,020 remaining</div>
+            </div>
+            <div class="wbc-action" onclick="toast('Wallet top-up flow →')">Top up →</div>
+          </div>
+          <!-- Habit metrics -->
+          <div class="mandate-card" style="margin:12px 14px 0">
+            <div style="font-size:.72rem;font-weight:800;color:var(--text);margin-bottom:8px">📊 Your 3-Week Progress</div>
+            <div class="mc-row"><div class="mc-label">Streak</div><div class="mc-val green">🔥 21 days consistent</div></div>
+            <div class="mc-row"><div class="mc-label">Avg. Calories Hit</div><div class="mc-val">2,640 / 2,700</div></div>
+            <div class="mc-row"><div class="mc-label">Weight Change</div><div class="mc-val green">-1.8 kg 📉</div></div>
+            <div class="mc-row"><div class="mc-label">Food Waste</div><div class="mc-val green">↓ 60% vs Week 1</div></div>
+          </div>
+          <div class="tracker-section" style="margin:12px 14px 0">
+            <div class="tracker-hdr"><div class="tracker-hdr-title">Your Trackers</div></div>
+            <div class="tracker-row"><div class="tr-icon">🍽️</div><div class="tr-info"><div class="tr-title">Track Food</div><div class="tr-sub">1,840 / 2,700 cal today</div></div><div class="tr-add" style="background:var(--green-l);color:var(--green);border-color:rgba(0,166,81,.3)">68%</div></div>
+            <div class="tracker-row"><div class="tr-icon">🏃</div><div class="tr-info"><div class="tr-title">Workout</div><div class="tr-sub">312 of 542 cal</div></div><div class="tr-add">＋</div></div>
+            <div class="tracker-row"><div class="tr-icon">👟</div><div class="tr-info"><div class="tr-title">Steps</div><div class="tr-sub">6,840 of 10,000 steps</div></div><div class="tr-add">↻</div></div>
+          </div>
+          <div style="padding:12px 14px 0">
+            <button class="btn-green" onclick="nav('s-week3','s-pro')">Approve Week 3 Cart →</button>
+          </div>
+          <div style="height:16px"></div>
+        </div>
+        <div class="bottom-nav">
+          <div class="bn-item active"><div class="bn-icon">🏠</div><div class="bn-label">Home</div></div>
+          <div class="bn-item"><div class="bn-icon">📷</div><div class="bn-label">Snap</div></div>
+          <div class="bn-fab" onclick="nav('s-week3','s-pro')">+</div>
+          <div class="bn-item"><div class="bn-icon">📋</div><div class="bn-label">Plans</div></div>
+          <div class="bn-item"><div class="bn-icon">⚡</div><div class="bn-label">Streaks</div></div>
+        </div>
+      </div>
+
+      <!-- ═══ S5: PRO UPSELL ═══ -->
+      <div class="screen hidden" id="s-pro">
+        <div class="sb light" style="background:#1a1014;margin-top:34px">
+          <span id="t-pro">9:41</span><div class="sb-r">●●● WiFi ■</div>
+        </div>
+        <div class="pro-hero">
+          <div class="top-nav" style="background:transparent;border:none;padding:0 0 14px">
+            <div class="back-btn" onclick="nav('s-pro','s-week3')" style="background:rgba(255,255,255,.1);border-color:rgba(255,255,255,.2);color:#fff">←</div>
+            <div class="top-nav-title" style="color:rgba(255,255,255,.7)">Cart Review</div>
+            <div style="width:34px"></div>
+          </div>
+          <div class="pro-eyebrow">Week 3 · Checkout</div>
+          <div class="pro-title">Upgrade to Healthify Pro &amp; Make Dieting Feel Like Fine Dining</div>
+          <div class="pro-sub">After 3 weeks of consistent healthy eating, you're ready to level up. Star Chef recipes make the difference.</div>
+          <div class="pro-stats">
+            <div class="pro-stat"><div class="ps-val">4.9⭐</div><div class="ps-lbl">Chef Rating</div></div>
+            <div class="pro-stat"><div class="ps-val">50+</div><div class="ps-lbl">Recipes</div></div>
+            <div class="pro-stat"><div class="ps-val">₹199</div><div class="ps-lbl">/ month</div></div>
+          </div>
+        </div>
+        <div class="scroll" style="background:var(--bg)">
+          <div class="chef-upsell-card">
+            <div class="cuc-hero">
+              <div class="cuc-hero-food">🍛</div>
+              <div class="cuc-hero-badge">⭐ CHEF SPECIAL</div>
+            </div>
+            <div class="cuc-body">
+              <div class="cuc-title">Malabar Coconut Chicken Curry + 49 More</div>
+              <div class="cuc-desc">Nutritionally optimized gourmet recipes from India's most celebrated Michelin-starred chef. Healthy food that actually tastes extraordinary.</div>
+              <div class="chef-row">
+                <div class="chef-av">👨‍🍳</div>
+                <div class="chef-info">
+                  <div class="chef-name">Chef Vikas Khanna</div>
+                  <div class="chef-cred">Michelin ★ · James Beard Nominee · Brand Partner</div>
+                </div>
+                <div class="chef-price">
+                  <div class="chef-price-val">₹199</div>
+                  <div class="chef-price-lbl">/month</div>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <div class="opt-in-section">
+            <div class="oi-title">Add to this week's order</div>
+            <div class="opt-in-row" id="opt-in-row" onclick="toggleOptIn()">
+              <div class="custom-checkbox checked" id="opt-checkbox">✓</div>
+              <div>
+                <div class="oi-text">Add <strong>Chef Vikas Khanna's Star Recipes</strong> for just <strong>₹199/month</strong>. Cancel anytime from Settings.</div>
+                <div class="oi-legal">Billed separately to card on file. First charge on next billing cycle. Explicit opt-in as required under DPDP Act 2023.</div>
+              </div>
+            </div>
+            <div class="dpdp-note">
+              <div class="dpdp-icon">🛡️</div>
+              <div>This is an <strong>explicit opt-in</strong> under India's Digital Personal Data Protection Act 2023. No dark patterns — you chose this.</div>
+            </div>
+            <div class="price-breakdown">
+              <div class="pb-row"><div class="pb-label">Week 3 Groceries</div><div class="pb-val">₹1,480</div></div>
+              <div class="pb-row"><div class="pb-label">Deducted from Wallet</div><div class="pb-val" style="color:var(--green)">−₹1,480</div></div>
+              <div class="pb-row"><div class="pb-label">Healthify Pro (opt-in)</div><div class="pb-val" id="pro-price-val">₹199</div></div>
+              <div class="pb-row pb-total" style="border-top:1px solid var(--border);padding-top:8px;margin-top:4px">
+                <div class="pb-label">Charged to card today</div>
+                <div class="pb-val" id="total-val">₹199</div>
+              </div>
+            </div>
+          </div>
+          <div style="padding:12px 14px 0">
+            <button class="btn-green" id="confirmOrderBtn" onclick="confirmOrder()">Confirm Order — ₹199 charged</button>
+            <button class="btn-outline" style="margin-top:8px" onclick="nav('s-pro','s-week3')">No thanks, skip Pro</button>
+          </div>
+          <div style="height:16px"></div>
+        </div>
+      </div>
+
+      <!-- ═══ S6: AGENTIC AI CHECKOUT ═══ -->
+      <div class="screen hidden" id="s-agent">
+        <div class="sb light" style="background:#050c05;margin-top:34px">
+          <span id="t-agent">9:41</span><div class="sb-r">●●● WiFi ■</div>
+        </div>
+        <div class="agent-header">
+          <div class="agent-logo-row">
+            <div class="agent-logo"><div class="agent-logo-dot">🌿</div><div class="agent-logo-text">Healthify</div></div>
+            <div class="ai-pill"><div class="ai-blink"></div>AI Agent</div>
+          </div>
+          <div class="agent-title">AI Agent Checkout</div>
+          <div class="agent-sub" style="margin-bottom:10px">Late 2026 · Cross-platform agentic ordering</div>
+          <div class="scan-strip">
+            <div class="scan-icon">⟳</div>
+            <div class="scan-text">Scanning Swiggy, Zepto, Blinkit, Amazon Fresh via MCP…</div>
+            <div class="scan-count">4 platforms</div>
+          </div>
+        </div>
+        <div class="scroll" style="background:#0a0f0a">
+          <div class="compare-section">
+            <div class="cs-label">Price Comparison · Week 6 Cart</div>
+            <div class="platform-row rejected"><div class="platform-logo pl-swiggy">🧡</div><div class="platform-info"><div class="pi-name">Swiggy Instamart</div><div class="pi-eta">45 min delivery</div></div><div class="platform-price"><div class="pp-val crossed">₹1,500</div></div></div>
+            <div class="platform-row best" id="zepto-row" onclick="toast('Zepto selected — best price! ✓')">
+              <div class="platform-logo pl-zepto">⚡</div>
+              <div class="platform-info"><div class="pi-name">Zepto</div><div class="pi-eta">10 min delivery</div></div>
+              <div class="platform-price"><div class="pp-val best-price">₹1,200</div><span class="best-badge">Best Price</span></div>
+            </div>
+            <div class="platform-row rejected"><div class="platform-logo pl-blinkit">🟡</div><div class="platform-info"><div class="pi-name">Blinkit</div><div class="pi-eta">20 min delivery</div></div><div class="platform-price"><div class="pp-val crossed">₹1,360</div></div></div>
+            <div class="platform-row rejected"><div class="platform-logo pl-amazon">📦</div><div class="platform-info"><div class="pi-name">Amazon Fresh</div><div class="pi-eta">2 hr delivery</div></div><div class="platform-price"><div class="pp-val crossed">₹1,420</div></div></div>
+          </div>
+          <div class="savings-banner" style="margin:0 14px 0">
+            <div class="sb-text">🎉 AI saved you this week vs. Swiggy</div>
+            <div class="sb-amount">₹300</div>
+          </div>
+
+          <!-- Razorpay UPI Reserve Pay -->
+          <div style="margin:12px 14px 0"><div style="font-size:.62rem;font-weight:800;color:rgba(255,255,255,.3);letter-spacing:1px;text-transform:uppercase;margin-bottom:8px">Payment · Razorpay Agentic Payments</div></div>
+          <div class="razorpay-section" style="margin:0 14px">
+            <div class="rps-header">
+              <div>
+                <div class="rps-logo">razorpay</div>
+              </div>
+              <div class="rps-title">UPI Reserve Pay</div>
+              <div class="security-row"><div class="sec-badge">🛡️ Secured</div></div>
+            </div>
+            <div class="upi-detail-row">
+              <div class="udr-icon">⚡</div>
+              <div><div class="udr-label">Linked UPI</div><div class="udr-val">user@ybl · HDFC Bank ••4521</div></div>
+            </div>
+            <div class="upi-detail-row">
+              <div class="udr-icon">🤖</div>
+              <div><div class="udr-label">Agent Authority</div><div class="udr-val">Healthify AI · Platform-agnostic checkout</div></div>
+            </div>
+            <div class="reserve-slider-section">
+              <div class="rss-label">Reserve Mandate Amount</div>
+              <div class="reserve-amount" id="reserveAmt">₹5,000</div>
+              <div class="slider-track" onclick="adjustSlider(event,this)">
+                <div class="slider-fill" id="sF" style="width:55%"></div>
+                <div class="slider-thumb" id="sT" style="left:55%"></div>
+              </div>
+              <div class="slider-labels"><span class="sl-lbl">₹1,000</span><span class="sl-lbl">₹5,500</span><span class="sl-lbl">₹10,000</span></div>
+            </div>
+            <div class="agent-note">
+              <span>ℹ️</span>
+              <span>Agent auto-executes orders ≤ mandate cap across any MCP-connected platform. Per NPCI UPI Reserve Pay guidelines (March 2026). Unused balance refunds each cycle.</span>
+            </div>
+          </div>
+          <div class="mandate-btn-wrap">
+            <button class="mandate-btn" onclick="nav('s-agent','s-agent-done')">
+              ⚡ Authorize Agentic Mandate
+            </button>
+          </div>
+          <div class="compliance-row">
+            <div class="comp-item">🛡️ 256-bit SSL</div>
+            <div class="comp-item">🔒 RBI Compliant</div>
+            <div class="comp-item">✓ DPDP Act</div>
+            <div class="comp-item">⚡ NPCI Approved</div>
+          </div>
+          <div style="height:20px"></div>
+        </div>
+      </div>
+
+      <!-- ═══ S7: AGENT DONE ═══ -->
+      <div class="screen hidden" id="s-agent-done">
+        <div class="sb light" style="background:#050c05;margin-top:34px">
+          <span id="t-agentd">9:41</span><div class="sb-r">●●● WiFi ■</div>
+        </div>
+        <div style="background:#0a0f0a;flex:1;display:flex;flex-direction:column">
+          <div class="agent-done-body">
+            <div class="agent-ring">⚡</div>
+            <div class="ad-title">Mandate Authorized!</div>
+            <div class="ad-sub">Your Healthify AI Agent is fully autonomous. It will find the best prices across Swiggy, Zepto, Blinkit &amp; more — you just approve the cart.</div>
+            <div class="agent-tx-card">
+              <div style="font-size:.7rem;font-weight:800;color:rgba(255,255,255,.5);margin-bottom:8px">Transaction Receipt</div>
+              <div class="atx-row"><div class="atx-label">Platform</div><div class="atx-val purple">Zepto via Razorpay</div></div>
+              <div class="atx-row"><div class="atx-label">Amount Charged</div><div class="atx-val">₹1,200</div></div>
+              <div class="atx-row"><div class="atx-label">Savings vs. Swiggy</div><div class="atx-val savings">−₹300 saved 🎉</div></div>
+              <div class="atx-row"><div class="atx-label">Settlement</div><div class="atx-val purple">Razorpay UPI Reserve</div></div>
+              <div class="atx-row"><div class="atx-label">Mandate Balance</div><div class="atx-val green">₹3,800 remaining</div></div>
+              <div class="atx-row"><div class="atx-label">Delivery ETA</div><div class="atx-val">10 mins · Zepto</div></div>
+            </div>
+            <div class="future-strip">
+              <div class="fs-title">🔮 Your Agentic Future</div>
+              <div class="fs-row"><div class="fs-icon">🌐</div><div class="fs-text"><strong>Platform-agnostic</strong> — AI shops across all MCP-connected platforms for your best price, every week</div></div>
+              <div class="fs-row"><div class="fs-icon">🤖</div><div class="fs-text"><strong>Zero friction</strong> — no OTPs, no payment gateways, no checkout — just one-tap cart approval</div></div>
+              <div class="fs-row"><div class="fs-icon">💳</div><div class="fs-text"><strong>Razorpay UPI Reserve Pay</strong> handles cross-platform settlement autonomously within your mandate</div></div>
+              <div class="fs-row"><div class="fs-icon">🛡️</div><div class="fs-text"><strong>RBI + NPCI compliant</strong> — bounded authority, refundable, revocable anytime from Settings</div></div>
+            </div>
+            <div class="agent-done-btns">
+              <button class="adb-primary" onclick="nav('s-agent-done','s-home');resetAll()">Back to Dashboard 🏠</button>
+              <button class="adb-sec" onclick="toast('Transaction history opening…')">View Transaction History</button>
+            </div>
+            <div style="height:8px"></div>
+          </div>
+        </div>
+      </div>
+
+    </div><!-- /phone-inner -->
+  </div><!-- /phone-shell -->
+</div><!-- /phone-wrap -->
+
+<!-- ═══════════════ SIDEBAR ═══════════════ -->
+<div class="sidebar">
+  <div class="sb-card">
+    <div class="sb-card-title">📍 User Journey</div>
+    <div id="journey-steps"></div>
+  </div>
+  <div class="sb-insights-card">
+    <div class="si-title">🧠 Behavioral Design Notes</div>
+    <div class="si-item"><strong>Mental Accounting</strong> — ₹5,000 in the Health Wallet is mentally "already spent on health," anchoring future behavior.</div>
+    <div class="si-item"><strong>Sunk Cost Lock-in</strong> — Funded wallet virtually guarantees Weeks 3 &amp; 4 usage, creating habit.</div>
+    <div class="si-item"><strong>Anchoring Effect</strong> — ₹199/mo feels negligible against ₹1,500/week grocery spend.</div>
+    <div class="si-item"><strong>Authority Bias</strong> — Chef Vikas Khanna adds perceived premium quality, justifying Pro tier.</div>
+    <div class="si-item"><strong>UPI Reserve Pay</strong> — Razorpay's March 2026 agentic payment layer enables platform-agnostic AI checkout.</div>
+  </div>
+  <div class="sb-card">
+    <div class="sb-card-title" style="font-size:.78rem">🔗 Sources</div>
+    <div style="font-size:.62rem;color:var(--text-2);line-height:1.7">
+      · Razorpay Agentic Payments (Mar 2026)<br>
+      · NPCI UPI Reserve Pay Guidelines<br>
+      · Healthify × Swiggy Partnership (Inc42)<br>
+      · HealthifyMe Product Case Study (Scribd)<br>
+      · DPDP Act 2023 — Opt-in compliance
+    </div>
+  </div>
+  <div class="sb-card">
+    <div class="sb-card-title" style="font-size:.78rem;margin-bottom:8px">⚡ Jump to Phase</div>
+    <div style="display:flex;flex-direction:column;gap:6px">
+      <button onclick="jumpTo('s-home')" style="padding:8px 12px;background:var(--green-l);border:1px solid rgba(0,166,81,.2);border-radius:9px;font-size:.65rem;font-weight:700;color:var(--green-d);cursor:pointer;text-align:left;font-family:'Plus Jakarta Sans',sans-serif">📱 Home Dashboard</button>
+      <button onclick="jumpTo('s-cart')" style="padding:8px 12px;background:var(--bg);border:1px solid var(--border);border-radius:9px;font-size:.65rem;font-weight:700;color:var(--text-2);cursor:pointer;text-align:left;font-family:'Plus Jakarta Sans',sans-serif">🛒 Phase 2 · Cart &amp; Wallet</button>
+      <button onclick="jumpTo('s-mandate')" style="padding:8px 12px;background:var(--bg);border:1px solid var(--border);border-radius:9px;font-size:.65rem;font-weight:700;color:var(--text-2);cursor:pointer;text-align:left;font-family:'Plus Jakarta Sans',sans-serif">✅ Phase 2 · Mandate Confirmed</button>
+      <button onclick="jumpTo('s-week3')" style="padding:8px 12px;background:var(--bg);border:1px solid var(--border);border-radius:9px;font-size:.65rem;font-weight:700;color:var(--text-2);cursor:pointer;text-align:left;font-family:'Plus Jakarta Sans',sans-serif">📅 Phase 2 · Week 3 Auto-Order</button>
+      <button onclick="jumpTo('s-pro')" style="padding:8px 12px;background:#fffbeb;border:1px solid #fcd34d;border-radius:9px;font-size:.65rem;font-weight:700;color:#78350f;cursor:pointer;text-align:left;font-family:'Plus Jakarta Sans',sans-serif">⭐ Phase 3 · Pro Upsell</button>
+      <button onclick="jumpTo('s-agent')" style="padding:8px 12px;background:#0a0f0a;border:1px solid rgba(99,102,241,.3);border-radius:9px;font-size:.65rem;font-weight:700;color:#a5b4fc;cursor:pointer;text-align:left;font-family:'Plus Jakarta Sans',sans-serif">🤖 Phase 4 · Agentic AI</button>
+      <button onclick="jumpTo('s-agent-done')" style="padding:8px 12px;background:#0a0f0a;border:1px solid rgba(0,166,81,.3);border-radius:9px;font-size:.65rem;font-weight:700;color:var(--green);cursor:pointer;text-align:left;font-family:'Plus Jakarta Sans',sans-serif">✅ Phase 4 · Mandate Done</button>
+    </div>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+// ── STATE ─────────────────────────────────────────────
+const SCREENS = ['s-home','s-cart','s-mandate','s-week3','s-pro','s-agent','s-agent-done'];
+const JOURNEY = [
+  {id:'s-home',   phase:'Home',     title:'Healthify Dashboard',        desc:'Day 6 push notification triggers cart review'},
+  {id:'s-cart',   phase:'Phase 2',  title:'Cart Review & Wallet Nudge', desc:'Behavioral nudge: ₹5,000 wallet vs exact pay'},
+  {id:'s-mandate',phase:'Phase 2',  title:'Mandate Confirmed',          desc:'Mental Accounting: ₹5,000 is "spent on health"'},
+  {id:'s-week3',  phase:'Phase 2',  title:'Week 3 Auto-Order',          desc:'Habit loop: AI builds cart, user just approves'},
+  {id:'s-pro',    phase:'Phase 3',  title:'Healthify Pro Upsell',       desc:'Anchoring: ₹199 feels trivial vs ₹1,500/week'},
+  {id:'s-agent',  phase:'Phase 4',  title:'Agentic AI Checkout',        desc:'Razorpay UPI Reserve Pay · cross-platform MCP'},
+  {id:'s-agent-done',phase:'Phase 4',title:'Mandate Authorized',        desc:'Fully autonomous AI grocery agent live'},
+];
+let current = 's-home';
+let optInChecked = true;
+let paymentMode = 'wallet';
+const sliderVals = [1000,1500,2000,2500,3000,3500,4000,4500,5000,6000,7000,8000,9000,10000];
+
+// ── NAVIGATION ────────────────────────────────────────
+function nav(from, to) {
+  document.getElementById(from).className = 'screen back-hidden';
+  const t = document.getElementById(to);
+  t.className = 'screen active';
+  current = to;
+  setTimeout(()=>{ document.getElementById(from).className='screen hidden'; },400);
+  updateJourney();
+  updateClock();
+}
+function jumpTo(to) {
+  const cur = document.querySelector('.screen.active');
+  if(cur) cur.className = 'screen hidden';
+  document.getElementById(to).className = 'screen active';
+  current = to;
+  updateJourney();
+}
+
+// ── JOURNEY SIDEBAR ───────────────────────────────────
+function updateJourney() {
+  const ci = JOURNEY.findIndex(j=>j.id===current);
+  const el = document.getElementById('journey-steps');
+  el.innerHTML='';
+  JOURNEY.forEach((j,i)=>{
+    const done=i<ci, active=i===ci;
+    const step=document.createElement('div');
+    step.className='phase-step';
+    step.onclick=()=>jumpTo(j.id);
+    step.innerHTML=`<div class="ps-num ${active?'active':done?'done':''}">${done?'✓':(i+1)}</div><div class="ps-body"><div class="ps-title ${done?'done':''}">${j.phase} · ${j.title}</div><div class="ps-desc">${j.desc}</div></div>`;
+    el.appendChild(step);
+    if(i<JOURNEY.length-1){const c=document.createElement('div');c.className='ps-connector'+(done?' done':'');el.appendChild(c);}
+  });
+}
+updateJourney();
+
+// ── CLOCK ─────────────────────────────────────────────
+function updateClock(){
+  const n=new Date(),h=n.getHours().toString().padStart(2,'0'),m=n.getMinutes().toString().padStart(2,'0'),t=h+':'+m;
+  ['t-home','t-cart','t-mandate','t-week3','t-pro','t-agent','t-agentd'].forEach(id=>{const e=document.getElementById(id);if(e)e.textContent=t;});
+}
+updateClock(); setInterval(updateClock,10000);
+
+// ── PAYMENT SELECTION ─────────────────────────────────
+function selectPayment(mode) {
+  paymentMode = mode;
+  document.getElementById('r-exact').className = 'po-radio'+(mode==='exact'?' selected':'');
+  if(mode==='exact') document.getElementById('r-exact').innerHTML='<div></div>'; else document.getElementById('r-exact').innerHTML='';
+  document.getElementById('r-wallet').className = 'po-radio'+(mode==='wallet'?' selected':'');
+  document.getElementById('wallet-benefits').style.display = mode==='wallet'?'block':'none';
+  document.getElementById('checkoutBtnText').textContent = mode==='wallet'?'Add ₹5,000 to Wallet & Order':'Pay ₹1,500 Now';
+  document.getElementById('po-wallet').style.background = mode==='wallet'?'':'#fff';
+}
+
+// ── CHECKOUT ──────────────────────────────────────────
+function doCheckout() {
+  const btn=document.getElementById('checkoutBtnText');
+  btn.textContent='Processing…';
+  setTimeout(()=>{ nav('s-cart','s-mandate'); btn.textContent='Add ₹5,000 to Wallet & Order'; },1200);
+}
+
+// ── OPT-IN TOGGLE ─────────────────────────────────────
+function toggleOptIn() {
+  optInChecked = !optInChecked;
+  const row=document.getElementById('opt-in-row');
+  const cb=document.getElementById('opt-checkbox');
+  const priceEl=document.getElementById('pro-price-val');
+  const totalEl=document.getElementById('total-val');
+  const confirmBtn=document.getElementById('confirmOrderBtn');
+  if(optInChecked){
+    cb.className='custom-checkbox checked'; cb.textContent='✓';
+    row.className='opt-in-row checked';
+    priceEl.textContent='₹199';totalEl.textContent='₹199';
+    confirmBtn.textContent='Confirm Order — ₹199 charged';
+  } else {
+    cb.className='custom-checkbox'; cb.textContent='';
+    row.className='opt-in-row';
+    priceEl.textContent='₹0 (skipped)';totalEl.textContent='₹0';
+    confirmBtn.textContent='Confirm Order — ₹0 (no Pro)';
+  }
+}
+
+function confirmOrder() {
+  const btn=document.getElementById('confirmOrderBtn');
+  btn.textContent='Processing…';
+  setTimeout(()=>{
+    btn.textContent='Confirm Order — ₹199 charged';
+    nav('s-pro','s-agent');
+  },1200);
+}
+
+// ── SLIDER ────────────────────────────────────────────
+const AMOUNTS=[1000,1500,2000,2500,3000,3500,4000,4500,5000,6000,7000,8000,9000,10000];
+let sliderPct=55;
+function adjustSlider(e,track){
+  const rect=track.getBoundingClientRect();
+  sliderPct=Math.max(5,Math.min(95,((e.clientX-rect.left)/rect.width)*100));
+  document.getElementById('sF').style.width=sliderPct+'%';
+  document.getElementById('sT').style.left=sliderPct+'%';
+  const idx=Math.round((sliderPct/100)*(AMOUNTS.length-1));
+  document.getElementById('reserveAmt').textContent='₹'+AMOUNTS[Math.min(idx,AMOUNTS.length-1)].toLocaleString('en-IN');
+}
+
+// ── TOAST ─────────────────────────────────────────────
+let toastT;
+function toast(msg,g){
+  const t=document.getElementById('toast');
+  t.textContent=msg; t.className='toast show'+(g?' g':'');
+  clearTimeout(toastT); toastT=setTimeout(()=>{t.className='toast';},2600);
+}
+
+// ── RESET ─────────────────────────────────────────────
+function resetAll(){ updateJourney(); }
+</script>
+</body>
+</html>

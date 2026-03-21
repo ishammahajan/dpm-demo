@@ -1,0 +1,1064 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Healthify — Pantry Rescue</title>
+<link href="https://fonts.googleapis.com/css2?family=Syne:wght@400;600;700;800&family=DM+Sans:opsz,wght@9..40,300;9..40,400;9..40,500;9..40,600;9..40,700&display=swap" rel="stylesheet">
+<style>
+:root{
+  --green:#00A651;--green-d:#007d3c;--green-l:#e6f7ee;--green-m:rgba(0,166,81,.12);
+  --gold:#f59e0b;--white:#fff;--bg:#f4f6f3;--text:#111916;--text-2:#5a6b62;--text-3:#9aaaa0;--border:#e8ede9;
+  --sh-sm:0 2px 12px rgba(0,0,0,.06);--sh-md:0 8px 32px rgba(0,0,0,.10);--sh-lg:0 20px 60px rgba(0,0,0,.13);
+  --r:20px;--r-sm:12px;--r-pill:100px;
+}
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+body{font-family:'DM Sans',sans-serif;background:#d4dbd4;min-height:100vh;display:flex;align-items:flex-start;justify-content:center;padding:32px 16px 60px;gap:24px}
+
+/* ── PHONE SHELL ── */
+.phone-wrap{width:390px;flex-shrink:0;background:#1c1c1e;border-radius:50px;box-shadow:0 0 0 1px rgba(255,255,255,.08),0 40px 80px rgba(0,0,0,.5),inset 0 1px 0 rgba(255,255,255,.1);overflow:hidden;position:relative}
+.phone-inner{width:100%;height:844px;background:var(--bg);border-radius:42px;overflow:hidden;position:relative}
+.notch{position:absolute;top:0;left:50%;transform:translateX(-50%);width:126px;height:34px;background:#1c1c1e;border-radius:0 0 20px 20px;z-index:200}
+.notch-pill{position:absolute;top:10px;left:50%;transform:translateX(-50%);width:80px;height:5px;background:#2c2c2e;border-radius:3px}
+
+/* ── SCREEN SYSTEM ── */
+.screen{position:absolute;inset:0;background:var(--bg);display:flex;flex-direction:column;transition:transform .4s cubic-bezier(.4,0,.2,1),opacity .35s ease;will-change:transform}
+.screen.hidden{transform:translateX(100%);opacity:0;pointer-events:none}
+.screen.slide-left{transform:translateX(-30%);opacity:0;pointer-events:none}
+.screen.active{transform:translateX(0);opacity:1;pointer-events:all}
+
+/* ── STATUS BAR ── */
+.sb{padding:14px 24px 0;display:flex;justify-content:space-between;align-items:center;font-size:.68rem;font-weight:600;color:var(--text);flex-shrink:0;margin-top:34px}
+.sb.light{color:rgba(255,255,255,.9)}
+.sb.dark-bg{background:#0a1f12}
+.sb-icons{display:flex;gap:4px;align-items:center;font-size:.6rem}
+
+/* ── NAV BAR ── */
+.nav-bar{padding:10px 16px 0;display:flex;align-items:center;gap:10px;background:var(--white);border-bottom:1px solid var(--border);flex-shrink:0}
+.back-btn{width:32px;height:32px;border-radius:10px;background:var(--bg);border:1px solid var(--border);display:flex;align-items:center;justify-content:center;cursor:pointer;font-size:1rem;flex-shrink:0;transition:background .15s}
+.back-btn:hover{background:#e8ede9}
+.nav-title{font-family:'Syne',sans-serif;font-size:.95rem;font-weight:700;color:var(--text);flex:1}
+.nav-right{font-size:.7rem;font-weight:600;color:var(--green);cursor:pointer}
+
+/* ── SCROLLABLE BODY ── */
+.scroll-body{flex:1;overflow-y:auto;padding-bottom:32px}
+.scroll-body::-webkit-scrollbar{display:none}
+
+/* ── HOME BAR ── */
+.home-bar{padding:10px 0 18px;display:flex;align-items:center;justify-content:center;background:inherit;flex-shrink:0}
+.home-pill{width:120px;height:5px;background:#d1d5db;border-radius:3px}
+
+/* ══════════ SCREEN 1: LOCK ══════════ */
+#s-lock{background:linear-gradient(165deg,#0a1628,#0d2a1a 50%,#061410)}
+#s-lock .sb{background:transparent;color:rgba(255,255,255,.8)}
+.lock-body{flex:1;display:flex;flex-direction:column;align-items:center;padding:20px 24px 0;position:relative}
+.lock-time{font-family:'Syne',sans-serif;font-size:5rem;font-weight:800;color:#fff;letter-spacing:-4px;line-height:1;margin-bottom:4px}
+.lock-date{color:rgba(255,255,255,.5);font-size:.82rem;margin-bottom:40px}
+.lock-notif{background:rgba(255,255,255,.1);backdrop-filter:blur(18px);border:1px solid rgba(255,255,255,.15);border-radius:18px;padding:14px 16px;width:100%;display:flex;gap:12px;align-items:flex-start;cursor:pointer;transition:background .2s;animation:slideDown .6s cubic-bezier(.34,1.56,.64,1) .4s both}
+.lock-notif:hover{background:rgba(255,255,255,.15)}
+.notif-icon{width:38px;height:38px;background:linear-gradient(135deg,var(--green),var(--green-d));border-radius:10px;display:flex;align-items:center;justify-content:center;font-size:1.1rem;flex-shrink:0;box-shadow:0 4px 12px rgba(0,166,81,.4)}
+.notif-body{flex:1}
+.notif-app{color:rgba(255,255,255,.45);font-size:.6rem;font-weight:700;text-transform:uppercase;letter-spacing:.8px;margin-bottom:2px}
+.notif-title{color:#fff;font-size:.8rem;font-weight:600;line-height:1.3;margin-bottom:2px}
+.notif-sub{color:rgba(255,255,255,.55);font-size:.7rem;line-height:1.4}
+.notif-time{color:rgba(255,255,255,.3);font-size:.6rem;flex-shrink:0}
+.lock-swipe{margin-top:auto;padding-bottom:20px;color:rgba(255,255,255,.3);font-size:.72rem;display:flex;align-items:center;gap:8px}
+.swipe-line{flex:1;height:1px;background:rgba(255,255,255,.15)}
+
+/* ══════════ SCREEN 2: HOME ══════════ */
+.top-header{background:#fff;padding:16px 24px 18px;border-bottom:1px solid var(--border)}
+.app-chip{display:flex;align-items:center;gap:6px;background:var(--green-l);border-radius:var(--r-pill);padding:4px 10px 4px 7px;margin-bottom:10px;width:fit-content}
+.app-chip-dot{width:20px;height:20px;background:linear-gradient(135deg,var(--green),var(--green-d));border-radius:6px;display:flex;align-items:center;justify-content:center;font-size:.7rem}
+.app-chip-text{font-size:.6rem;font-weight:700;color:var(--green-d);letter-spacing:.5px;text-transform:uppercase}
+.screen-title{font-family:'Syne',sans-serif;font-size:1.5rem;font-weight:800;color:var(--text);letter-spacing:-.5px}
+.leaf{display:inline-block;animation:sway 3s ease-in-out infinite}
+.header-row{display:flex;align-items:center;justify-content:space-between;margin-bottom:8px}
+.bell-btn{width:38px;height:38px;background:var(--bg);border-radius:11px;border:1px solid var(--border);display:flex;align-items:center;justify-content:center;font-size:.95rem;cursor:pointer;position:relative;transition:transform .15s}
+.bell-btn:hover{transform:scale(1.08)}
+.bell-dot{position:absolute;top:7px;right:7px;width:7px;height:7px;background:#ef4444;border-radius:50%;border:2px solid #fff}
+.expiry-row{display:flex;align-items:center;gap:8px}
+.expiry-pill{display:flex;align-items:center;gap:5px;background:#fff7ed;border:1px solid #fed7aa;border-radius:var(--r-pill);padding:4px 10px 4px 7px}
+.expiry-count{background:#f97316;color:#fff;font-size:.6rem;font-weight:800;width:17px;height:17px;border-radius:50%;display:flex;align-items:center;justify-content:center}
+.expiry-text{font-size:.7rem;color:#9a3412;font-weight:600}
+.expiry-hint{font-size:.7rem;color:var(--text-2)}
+
+/* ingredients strip */
+.strip{padding:14px 20px 0}
+.strip-label{font-size:.58rem;font-weight:700;color:var(--text-3);letter-spacing:1px;text-transform:uppercase;margin-bottom:8px}
+.ings-row{display:flex;gap:7px;flex-wrap:wrap}
+.ing{display:flex;align-items:center;gap:5px;background:#fff;border:1.5px solid var(--border);border-radius:var(--r-pill);padding:5px 11px 5px 7px;cursor:pointer;transition:all .2s;user-select:none}
+.ing:nth-child(1){border-color:rgba(239,68,68,.35)}
+.ing:nth-child(2){border-color:rgba(249,115,22,.35)}
+.ing:nth-child(3){border-color:rgba(234,179,8,.4)}
+.ing:hover{transform:translateY(-2px);box-shadow:var(--sh-sm)}
+.ing.sel{background:var(--green-l);border-color:var(--green)}
+.ing-em{font-size:.85rem}
+.ing-name{font-size:.62rem;font-weight:600;color:var(--text)}
+.ing-exp{font-size:.52rem;font-weight:700}
+.exp-red{color:#ef4444}.exp-org{color:#f97316}.exp-yel{color:var(--gold)}
+.ing-tip{display:none;margin:10px 0 0;background:#fff;border:1px solid var(--border);border-radius:14px;padding:10px 13px;font-size:.66rem;color:var(--text-2);line-height:1.55;box-shadow:var(--sh-sm)}
+
+/* section */
+.sec{padding:16px 20px 0}
+.sec-hdr{font-family:'Syne',sans-serif;font-size:.76rem;font-weight:700;color:var(--text);margin-bottom:10px;display:flex;align-items:center;justify-content:space-between}
+.sec-link{font-family:'DM Sans',sans-serif;font-size:.63rem;font-weight:600;color:var(--green);cursor:pointer}
+
+/* recipe card */
+.recipe-card{background:#fff;border-radius:var(--r);overflow:hidden;box-shadow:var(--sh-md);border:1px solid var(--border);cursor:pointer;transition:transform .25s,box-shadow .25s}
+.recipe-card:hover{transform:translateY(-3px);box-shadow:var(--sh-lg)}
+.recipe-img{width:100%;height:170px;background:linear-gradient(145deg,#f0fdf4,#dcfce7 40%,#bbf7d0);position:relative;overflow:hidden;display:flex;align-items:center;justify-content:center}
+.ri-bg{position:absolute;inset:0;background:radial-gradient(circle at 20% 80%,rgba(250,240,100,.3),transparent 40%),radial-gradient(circle at 80% 20%,rgba(0,166,81,.15),transparent 50%)}
+.plate{width:120px;height:120px;background:radial-gradient(circle at 40% 35%,#fff,#f5f0e8 60%,#ede5d0);border-radius:50%;box-shadow:0 8px 32px rgba(0,0,0,.12);position:relative;display:flex;align-items:center;justify-content:center;z-index:2}
+.plate::before{content:'';position:absolute;inset:8px;border-radius:50%;border:1.5px solid rgba(0,0,0,.06)}
+.plate-food{width:84px;height:65px;background:linear-gradient(135deg,#fef3c7,#fde68a 50%,#fbbf24);border-radius:40% 60% 55% 45%/45% 50% 55% 45%;position:absolute}
+.sp{position:absolute;background:var(--green);border-radius:50%;opacity:.8}
+.sp1{width:7px;height:7px;top:28%;left:35%}.sp2{width:5px;height:5px;top:50%;left:55%}.sp3{width:9px;height:9px;top:38%;left:48%;opacity:.6}
+.td{position:absolute;background:#ef4444;border-radius:50%}
+.td1{width:8px;height:8px;top:45%;left:30%}.td2{width:6px;height:6px;top:32%;left:58%}
+.ri-overlay{position:absolute;inset:0;background:linear-gradient(0deg,rgba(255,255,255,.45),transparent 50%)}
+.ri-tags{position:absolute;bottom:10px;left:10px;display:flex;gap:5px;z-index:3}
+.ri-tag{background:rgba(255,255,255,.92);border-radius:var(--r-pill);padding:3px 9px;font-size:.58rem;font-weight:700;color:var(--text);border:1px solid rgba(0,0,0,.06);backdrop-filter:blur(8px)}
+.ai-badge{position:absolute;top:10px;right:10px;background:rgba(15,15,15,.75);border-radius:var(--r-pill);padding:3px 9px;font-size:.55rem;font-weight:700;color:#fff;backdrop-filter:blur(8px);z-index:3;display:flex;align-items:center;gap:4px}
+.ai-dot{width:5px;height:5px;background:var(--green);border-radius:50%;animation:pulse 1.5s ease infinite}
+.recipe-body{padding:14px 16px 16px}
+.recipe-cat{font-size:.58rem;font-weight:700;color:var(--green);background:var(--green-l);border-radius:var(--r-pill);padding:2px 8px;text-transform:uppercase;display:inline-block;margin-bottom:6px}
+.recipe-name{font-family:'Syne',sans-serif;font-size:1.05rem;font-weight:700;color:var(--text);letter-spacing:-.3px;margin-bottom:6px}
+.rtags{display:flex;gap:5px;flex-wrap:wrap;margin-bottom:12px}
+.rtag{display:flex;align-items:center;gap:3px;background:var(--bg);border:1px solid var(--border);border-radius:var(--r-pill);padding:3px 9px;font-size:.6rem;font-weight:500;color:var(--text-2)}
+.rtag.use{background:#fff7ed;border-color:#fed7aa;color:#9a3412}
+.cook-btn{width:100%;padding:13px;background:linear-gradient(135deg,#00A651,#007d3c);color:#fff;border:none;border-radius:var(--r-sm);font-family:'DM Sans',sans-serif;font-size:.82rem;font-weight:700;display:flex;align-items:center;justify-content:center;gap:8px;cursor:pointer;box-shadow:0 4px 20px rgba(0,166,81,.35);transition:all .2s;position:relative;overflow:hidden}
+.cook-btn::before{content:'';position:absolute;inset:0;background:linear-gradient(90deg,transparent,rgba(255,255,255,.12),transparent);transform:translateX(-100%);transition:.5s}
+.cook-btn:hover::before{transform:translateX(100%)}
+.cook-btn:hover{transform:translateY(-1px);box-shadow:0 6px 28px rgba(0,166,81,.45)}
+.kpts{background:rgba(255,255,255,.2);border-radius:var(--r-pill);padding:2px 8px;font-size:.72rem;font-weight:800}
+
+/* impact card */
+.impact-card{background:#fff;border-radius:var(--r);padding:16px;box-shadow:var(--sh-md);border:1px solid var(--border);overflow:hidden;position:relative}
+.impact-card::before{content:'';position:absolute;top:-40px;right:-40px;width:120px;height:120px;background:radial-gradient(circle,var(--green-m),transparent 70%);border-radius:50%}
+.ic-top{display:flex;align-items:flex-start;justify-content:space-between;margin-bottom:12px}
+.ic-title{font-family:'Syne',sans-serif;font-size:.88rem;font-weight:700;color:var(--text)}
+.ic-city{font-size:.6rem;color:var(--text-3);margin-top:2px}
+.live-badge{background:var(--green-l);border:1px solid rgba(0,166,81,.2);border-radius:var(--r-pill);padding:4px 9px;font-size:.6rem;font-weight:700;color:var(--green-d)}
+.prog-row{display:flex;justify-content:space-between;align-items:flex-end;margin-bottom:7px}
+.prog-num{font-family:'Syne',sans-serif;font-size:1.3rem;font-weight:800;color:var(--text);letter-spacing:-1px;line-height:1}
+.prog-num span{font-size:.72rem;font-weight:500;color:var(--text-3);margin-left:2px}
+.prog-pct{font-size:.68rem;color:var(--text-3)}
+.prog-track{height:11px;background:var(--bg);border-radius:var(--r-pill);overflow:hidden;margin-bottom:9px;border:1px solid var(--border)}
+.prog-fill{height:100%;width:0%;background:linear-gradient(90deg,#00A651,#34d399 60%,#6ee7b7);border-radius:var(--r-pill);transition:width 1.2s cubic-bezier(.34,1.56,.64,1);box-shadow:0 0 10px rgba(0,166,81,.35);position:relative}
+.prog-fill::after{content:'';position:absolute;right:-1px;top:50%;transform:translateY(-50%);width:13px;height:13px;background:#fff;border-radius:50%;border:3px solid var(--green);box-shadow:0 0 0 3px rgba(0,166,81,.2)}
+.ms-row{display:flex;align-items:center;gap:8px;background:linear-gradient(135deg,#fff7ed,#fef3c7);border:1px solid #fed7aa;border-radius:11px;padding:9px 11px}
+.ms-text{font-size:.66rem;color:#92400e;line-height:1.45;font-weight:500}
+.ms-text strong{font-weight:700;color:#78350f}
+.contrib-row{display:flex;align-items:center;gap:8px;margin-top:11px}
+.cavs{display:flex}
+.cav{width:21px;height:21px;border-radius:50%;border:2px solid #fff;display:flex;align-items:center;justify-content:center;font-size:.52rem;font-weight:800;margin-right:-6px}
+.cav:nth-child(1){background:#fde68a;color:#92400e}
+.cav:nth-child(2){background:#a7f3d0;color:#065f46}
+.cav:nth-child(3){background:#c7d2fe;color:#3730a3}
+.cav:nth-child(4){background:var(--bg);color:var(--text-3);border:1.5px dashed var(--border)}
+.ct{font-size:.6rem;color:var(--text-3);margin-left:10px}
+.ct strong{color:var(--green)}
+
+/* karma card */
+.karma-card{background:linear-gradient(135deg,#0a1f12,#0d2a1a);border-radius:var(--r);padding:15px 16px;display:flex;align-items:center;gap:13px;box-shadow:var(--sh-md);border:1px solid rgba(0,166,81,.2);position:relative;overflow:hidden;cursor:pointer;transition:opacity .2s}
+.karma-card:hover{opacity:.9}
+.karma-card::before{content:'';position:absolute;top:-30px;right:-30px;width:100px;height:100px;background:radial-gradient(circle,rgba(0,166,81,.2),transparent 70%);border-radius:50%}
+.ki{width:46px;height:46px;background:linear-gradient(135deg,var(--green),var(--green-d));border-radius:13px;display:flex;align-items:center;justify-content:center;font-size:1.2rem;flex-shrink:0;box-shadow:0 4px 16px rgba(0,166,81,.4)}
+.kinfo{flex:1}
+.kgreet{color:rgba(255,255,255,.45);font-size:.6rem;font-weight:500;margin-bottom:2px}
+.ktotal{font-family:'Syne',sans-serif;font-size:1.35rem;font-weight:800;color:#fff;letter-spacing:-1px;line-height:1;transition:all .4s}
+.ktotal span{font-size:.68rem;font-weight:500;color:rgba(255,255,255,.45)}
+.knext{font-size:.6rem;color:rgba(255,255,255,.4);margin-top:2px}
+.knext strong{color:var(--green)}
+.krank{display:flex;flex-direction:column;align-items:center;background:rgba(255,255,255,.07);border:1px solid rgba(255,255,255,.1);border-radius:11px;padding:7px 11px;flex-shrink:0}
+.kr-n{font-family:'Syne',sans-serif;font-size:1.05rem;font-weight:800;color:#fff;line-height:1;transition:all .4s}
+.kr-l{font-size:.52rem;color:rgba(255,255,255,.4);text-transform:uppercase;letter-spacing:.5px;margin-top:2px}
+
+/* leaderboard */
+.lb-card{background:#fff;border-radius:var(--r);overflow:hidden;box-shadow:var(--sh-md);border:1px solid var(--border)}
+.lb-hdr{padding:12px 16px 10px;border-bottom:1px solid var(--border);display:flex;align-items:center;justify-content:space-between}
+.lb-hdr-title{font-family:'Syne',sans-serif;font-size:.85rem;font-weight:700;color:var(--text)}
+.lb-scope{background:var(--bg);border:1px solid var(--border);border-radius:var(--r-pill);padding:3px 9px;font-size:.58rem;font-weight:600;color:var(--text-2)}
+.lb-row{display:flex;align-items:center;padding:11px 16px;border-bottom:1px solid var(--border);gap:11px;transition:background .2s;cursor:pointer}
+.lb-row:last-child{border-bottom:none}
+.lb-row.you{background:rgba(0,166,81,.05)}
+.lb-row:hover{background:var(--bg)}
+.lb-rank{width:27px;height:27px;border-radius:9px;display:flex;align-items:center;justify-content:center;font-size:.9rem;flex-shrink:0}
+.r1{background:linear-gradient(135deg,#fde68a,#f59e0b);box-shadow:0 2px 8px rgba(245,158,11,.3)}
+.r2{background:linear-gradient(135deg,#e2e8f0,#94a3b8)}
+.r3{background:linear-gradient(135deg,#fed7aa,#c97c3a)}
+.lb-av{width:34px;height:34px;border-radius:11px;display:flex;align-items:center;justify-content:center;font-size:.75rem;font-weight:800;flex-shrink:0;border:2px solid var(--border)}
+.a1{background:#fde68a;color:#92400e;border-color:#fcd34d}
+.a2{background:#ddd6fe;color:#4c1d95;border-color:#c4b5fd}
+.a3{background:var(--green-l);color:var(--green-d);border-color:rgba(0,166,81,.3)}
+.lb-info{flex:1;min-width:0}
+.lb-n{font-size:.76rem;font-weight:700;color:var(--text);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.lb-s{font-size:.58rem;color:var(--text-3);margin-top:1px}
+.lb-pc{display:flex;flex-direction:column;align-items:flex-end;gap:3px}
+.lb-p{font-family:'Syne',sans-serif;font-size:.85rem;font-weight:800;color:var(--text);letter-spacing:-.5px;transition:all .4s}
+.lb-bw{width:55px}
+.lb-bt{height:5px;background:var(--bg);border-radius:3px;overflow:hidden;margin-bottom:2px}
+.lb-bf{height:100%;border-radius:3px;background:linear-gradient(90deg,var(--green),#34d399);transition:width .8s ease}
+.you .lb-bf{background:linear-gradient(90deg,var(--green),#00c966);box-shadow:0 0 6px rgba(0,166,81,.4)}
+.you-tag{background:var(--green);color:#fff;font-size:.5rem;font-weight:800;padding:2px 6px;border-radius:4px;text-transform:uppercase}
+.lb-pl{font-size:.52rem;color:var(--text-3);font-weight:500}
+.lb-footer{padding:9px 16px 12px;border-top:1px solid var(--border);display:flex;align-items:center;justify-content:center;gap:6px;background:var(--bg)}
+.lb-ft{font-size:.62rem;color:var(--text-3)}
+.lb-fc{font-size:.62rem;font-weight:700;color:var(--green)}
+
+/* ══════════ SCREEN 3: RECIPE DETAIL ══════════ */
+#s-recipe .scroll-body{background:#fff}
+.rd-hero{width:100%;height:200px;background:linear-gradient(145deg,#f0fdf4,#dcfce7 40%,#bbf7d0);position:relative;display:flex;align-items:center;justify-content:center;overflow:hidden;flex-shrink:0}
+.rd-hero .ri-bg{position:absolute;inset:0}
+.rd-plate{width:140px;height:140px;background:radial-gradient(circle at 40% 35%,#fff,#f5f0e8 60%,#ede5d0);border-radius:50%;box-shadow:0 8px 32px rgba(0,0,0,.14);display:flex;align-items:center;justify-content:center;position:relative;z-index:2}
+.rd-plate::before{content:'';position:absolute;inset:9px;border-radius:50%;border:1.5px solid rgba(0,0,0,.06)}
+.rd-food{width:95px;height:72px;background:linear-gradient(135deg,#fef3c7,#fde68a 50%,#fbbf24);border-radius:40% 60% 55% 45%/45% 50% 55% 45%;position:absolute}
+.rd-hero .ri-overlay{position:absolute;inset:0;background:linear-gradient(0deg,rgba(255,255,255,.4),transparent 50%)}
+.rd-hero-tags{position:absolute;bottom:12px;left:12px;display:flex;gap:6px;z-index:3}
+.rd-body{padding:20px 20px 0}
+.rd-cat{font-size:.6rem;font-weight:700;color:var(--green);background:var(--green-l);border-radius:var(--r-pill);padding:3px 10px;text-transform:uppercase;display:inline-block;margin-bottom:8px}
+.rd-name{font-family:'Syne',sans-serif;font-size:1.3rem;font-weight:800;color:var(--text);letter-spacing:-.4px;margin-bottom:6px;line-height:1.2}
+.rd-meta{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:16px}
+.rd-chip{background:var(--bg);border:1px solid var(--border);border-radius:var(--r-pill);padding:5px 12px;font-size:.65rem;font-weight:600;color:var(--text-2);display:flex;align-items:center;gap:5px}
+.rd-chip.uses{background:#fff7ed;border-color:#fed7aa;color:#9a3412}
+.rd-divider{height:1px;background:var(--border);margin:0 0 16px}
+.rd-section-title{font-family:'Syne',sans-serif;font-size:.82rem;font-weight:700;color:var(--text);margin-bottom:10px}
+.rd-desc{font-size:.75rem;color:var(--text-2);line-height:1.65;margin-bottom:16px}
+.ing-list{margin-bottom:16px}
+.ing-item{display:flex;align-items:center;gap:10px;padding:8px 0;border-bottom:1px solid var(--border)}
+.ing-item:last-child{border-bottom:none}
+.ing-dot{width:8px;height:8px;background:var(--green);border-radius:50%;flex-shrink:0}
+.ing-item-name{font-size:.74rem;color:var(--text);flex:1;font-weight:500}
+.ing-item-qty{font-size:.7rem;color:var(--text-3);font-weight:600}
+.ing-item-use{font-size:.58rem;background:#fff7ed;border:1px solid #fed7aa;color:#9a3412;padding:2px 7px;border-radius:6px;font-weight:700}
+.nut-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin-bottom:18px}
+.nut-box{background:var(--bg);border-radius:12px;padding:10px 8px;text-align:center;border:1px solid var(--border)}
+.nut-val{font-family:'Syne',sans-serif;font-size:.95rem;font-weight:800;color:var(--text);line-height:1}
+.nut-lbl{font-size:.55rem;color:var(--text-3);margin-top:3px;font-weight:500}
+.start-btn{width:100%;padding:15px;background:linear-gradient(135deg,#00A651,#007d3c);color:#fff;border:none;border-radius:var(--r-sm);font-family:'DM Sans',sans-serif;font-size:.9rem;font-weight:700;cursor:pointer;box-shadow:0 4px 20px rgba(0,166,81,.35);transition:all .2s;display:flex;align-items:center;justify-content:center;gap:10px;margin:0 0 16px}
+.start-btn:hover{transform:translateY(-1px);box-shadow:0 6px 28px rgba(0,166,81,.45)}
+
+/* ══════════ SCREEN 4: COOKING ══════════ */
+#s-cook{background:#fff}
+#s-cook .sb{background:#fff}
+.cook-progress-bar{height:4px;background:var(--border);flex-shrink:0}
+.cook-progress-fill{height:100%;background:linear-gradient(90deg,var(--green),#34d399);transition:width .5s ease;border-radius:0 2px 2px 0}
+.step-counter{padding:12px 20px 0;display:flex;align-items:center;justify-content:space-between}
+.step-dots{display:flex;gap:6px}
+.step-dot{width:8px;height:8px;border-radius:50%;background:var(--border);transition:all .3s}
+.step-dot.done{background:var(--green);transform:scale(1)}
+.step-dot.active{background:var(--green);width:22px;border-radius:4px}
+.step-label{font-size:.68rem;color:var(--text-3);font-weight:600}
+.step-card{margin:14px 20px 0;background:var(--bg);border-radius:18px;overflow:hidden;border:1px solid var(--border)}
+.step-visual{height:140px;display:flex;align-items:center;justify-content:center;font-size:4rem;position:relative}
+.step-num-badge{position:absolute;top:12px;left:12px;width:28px;height:28px;background:#fff;border-radius:8px;display:flex;align-items:center;justify-content:center;font-family:'Syne',sans-serif;font-size:.8rem;font-weight:800;color:var(--text);box-shadow:var(--sh-sm);border:1px solid var(--border)}
+.step-content{padding:16px}
+.step-title{font-family:'Syne',sans-serif;font-size:1rem;font-weight:700;color:var(--text);margin-bottom:6px}
+.step-desc{font-size:.75rem;color:var(--text-2);line-height:1.6}
+.step-tip{display:flex;align-items:flex-start;gap:8px;background:#fff;border:1px solid rgba(0,166,81,.2);border-radius:12px;padding:10px 12px;margin-top:10px}
+.step-tip-icon{font-size:.9rem;flex-shrink:0}
+.step-tip-text{font-size:.68rem;color:var(--green-d);line-height:1.5;font-weight:500}
+
+/* timer */
+.timer-box{margin:14px 20px 0;background:linear-gradient(135deg,#0a1f12,#0d2a1a);border-radius:16px;padding:14px 16px;display:flex;align-items:center;gap:12px;border:1px solid rgba(0,166,81,.2)}
+.timer-icon{width:40px;height:40px;background:rgba(0,166,81,.2);border-radius:11px;display:flex;align-items:center;justify-content:center;font-size:1.1rem;flex-shrink:0}
+.timer-info{flex:1}
+.timer-label{color:rgba(255,255,255,.45);font-size:.6rem;font-weight:500;margin-bottom:2px}
+.timer-val{font-family:'Syne',sans-serif;font-size:1.6rem;font-weight:800;color:#fff;letter-spacing:-1px;line-height:1}
+.timer-btn{background:var(--green);color:#fff;border:none;border-radius:10px;padding:8px 14px;font-family:'DM Sans',sans-serif;font-size:.72rem;font-weight:700;cursor:pointer;transition:all .15s;flex-shrink:0}
+.timer-btn:hover{background:var(--green-d)}
+.timer-btn.running{background:#ef4444}
+
+.cook-nav{display:flex;gap:10px;padding:14px 20px 0}
+.cn-back{flex:1;padding:13px;background:var(--bg);border:1px solid var(--border);border-radius:var(--r-sm);font-family:'DM Sans',sans-serif;font-size:.82rem;font-weight:700;color:var(--text-2);cursor:pointer;transition:background .15s}
+.cn-back:hover{background:#e8ede9}
+.cn-next{flex:2;padding:13px;background:linear-gradient(135deg,#00A651,#007d3c);color:#fff;border:none;border-radius:var(--r-sm);font-family:'DM Sans',sans-serif;font-size:.82rem;font-weight:700;cursor:pointer;box-shadow:0 4px 16px rgba(0,166,81,.3);transition:all .2s}
+.cn-next:hover{transform:translateY(-1px)}
+
+/* ══════════ SCREEN 5: LOG MEAL ══════════ */
+#s-log{background:#fff}
+#s-log .sb{background:#fff}
+.log-body{padding:20px}
+.log-hero{text-align:center;margin-bottom:24px}
+.log-check{width:72px;height:72px;background:var(--green-l);border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:2rem;margin:0 auto 14px;animation:popIn .5s cubic-bezier(.34,1.56,.64,1) both}
+.log-title{font-family:'Syne',sans-serif;font-size:1.4rem;font-weight:800;color:var(--text);margin-bottom:6px}
+.log-sub{font-size:.78rem;color:var(--text-2);line-height:1.5}
+.log-photo-area{border:2px dashed var(--border);border-radius:18px;padding:24px;text-align:center;cursor:pointer;transition:all .2s;margin-bottom:16px;background:var(--bg);position:relative;overflow:hidden}
+.log-photo-area:hover{border-color:var(--green);background:var(--green-l)}
+.log-photo-area.has-photo{border-style:solid;border-color:var(--green);padding:0;height:150px}
+.log-photo-inner{font-size:2rem;margin-bottom:8px}
+.log-photo-text{font-size:.75rem;color:var(--text-3);font-weight:600}
+.log-photo-sub{font-size:.65rem;color:var(--text-3);margin-top:3px}
+.photo-preview{width:100%;height:100%;object-fit:cover;display:block;border-radius:16px}
+.photo-overlay{position:absolute;bottom:8px;right:8px;background:rgba(0,0,0,.5);color:#fff;font-size:.6rem;font-weight:700;padding:4px 9px;border-radius:8px;backdrop-filter:blur(6px)}
+.log-rating{margin-bottom:16px}
+.log-rating-label{font-size:.7rem;font-weight:700;color:var(--text-2);margin-bottom:8px;display:flex;justify-content:space-between}
+.stars{display:flex;gap:6px}
+.star{font-size:1.6rem;cursor:pointer;transition:transform .15s;user-select:none;filter:grayscale(1);opacity:.4}
+.star.lit{filter:none;opacity:1}
+.star:hover{transform:scale(1.2)}
+.log-serving{margin-bottom:16px}
+.srv-label{font-size:.7rem;font-weight:700;color:var(--text-2);margin-bottom:8px}
+.srv-row{display:flex;gap:8px}
+.srv-btn{flex:1;padding:10px;border:1.5px solid var(--border);border-radius:12px;background:#fff;font-family:'DM Sans',sans-serif;font-size:.75rem;font-weight:600;color:var(--text-2);cursor:pointer;transition:all .2s;text-align:center}
+.srv-btn.sel{background:var(--green-l);border-color:var(--green);color:var(--green-d)}
+.log-note{width:100%;border:1.5px solid var(--border);border-radius:14px;padding:12px 14px;font-family:'DM Sans',sans-serif;font-size:.75rem;color:var(--text);resize:none;outline:none;background:#fff;transition:border-color .2s;margin-bottom:16px;height:72px}
+.log-note:focus{border-color:var(--green)}
+.log-submit{width:100%;padding:15px;background:linear-gradient(135deg,#00A651,#007d3c);color:#fff;border:none;border-radius:var(--r-sm);font-family:'DM Sans',sans-serif;font-size:.9rem;font-weight:700;cursor:pointer;box-shadow:0 4px 20px rgba(0,166,81,.35);transition:all .2s;display:flex;align-items:center;justify-content:center;gap:8px}
+.log-submit:hover{transform:translateY(-1px)}
+.log-submit.loading{opacity:.75;cursor:default}
+
+/* ══════════ SCREEN 6: SUCCESS ══════════ */
+#s-success{background:linear-gradient(180deg,#f0fdf4,var(--bg) 60%)}
+#s-success .sb{background:transparent}
+.success-body{flex:1;display:flex;flex-direction:column;align-items:center;padding:10px 24px 0;text-align:center;overflow-y:auto}
+.success-body::-webkit-scrollbar{display:none}
+.success-ring{width:90px;height:90px;background:linear-gradient(135deg,var(--green),var(--green-d));border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:2.4rem;margin-bottom:18px;box-shadow:0 0 0 12px rgba(0,166,81,.12),0 8px 32px rgba(0,166,81,.35);animation:popIn .6s cubic-bezier(.34,1.56,.64,1) .2s both}
+.success-title{font-family:'Syne',sans-serif;font-size:1.6rem;font-weight:800;color:var(--text);margin-bottom:6px;letter-spacing:-.5px}
+.success-sub{font-size:.8rem;color:var(--text-2);line-height:1.6;margin-bottom:22px}
+.karma-earned-card{background:#fff;border-radius:20px;padding:18px;box-shadow:var(--sh-md);border:1px solid var(--border);width:100%;display:flex;align-items:center;gap:14px;margin-bottom:14px;text-align:left}
+.ke-icon{width:52px;height:52px;background:linear-gradient(135deg,#00A651,#007d3c);border-radius:14px;display:flex;align-items:center;justify-content:center;font-size:1.4rem;flex-shrink:0;box-shadow:0 4px 16px rgba(0,166,81,.35)}
+.ke-info{flex:1}
+.ke-label{font-size:.62rem;color:var(--text-3);font-weight:600;margin-bottom:3px}
+.ke-pts{font-family:'Syne',sans-serif;font-size:1.8rem;font-weight:800;color:var(--green-d);letter-spacing:-1px;line-height:1}
+.ke-sub{font-size:.62rem;color:var(--text-2);margin-top:3px}
+.ke-total{display:flex;flex-direction:column;align-items:center;background:var(--green-l);border:1px solid rgba(0,166,81,.2);border-radius:12px;padding:8px 12px;flex-shrink:0}
+.ke-total-n{font-family:'Syne',sans-serif;font-size:1.1rem;font-weight:800;color:var(--green-d);line-height:1}
+.ke-total-l{font-size:.52rem;color:var(--green);font-weight:700;text-align:center;margin-top:2px}
+.impact-strip{background:#fff;border-radius:16px;padding:14px;box-shadow:var(--sh-sm);border:1px solid var(--border);width:100%;margin-bottom:14px;text-align:left}
+.is-title{font-family:'Syne',sans-serif;font-size:.78rem;font-weight:700;color:var(--text);margin-bottom:10px;display:flex;align-items:center;gap:6px}
+.is-prog-row{display:flex;justify-content:space-between;align-items:flex-end;margin-bottom:6px}
+.is-pts{font-family:'Syne',sans-serif;font-size:1.1rem;font-weight:800;color:var(--text);letter-spacing:-.5px;line-height:1}
+.is-pts span{font-size:.65rem;font-weight:500;color:var(--text-3);margin-left:2px}
+.is-pct{font-size:.65rem;color:var(--text-3)}
+.is-prog-track{height:10px;background:var(--bg);border-radius:var(--r-pill);overflow:hidden;margin-bottom:8px;border:1px solid var(--border)}
+.is-prog-fill{height:100%;background:linear-gradient(90deg,#00A651,#34d399);border-radius:var(--r-pill);transition:width 1.2s ease}
+.is-ms{display:flex;align-items:center;gap:7px;background:#fff7ed;border:1px solid #fed7aa;border-radius:10px;padding:8px 10px}
+.is-ms-text{font-size:.65rem;color:#92400e;line-height:1.45;font-weight:500}
+.is-ms-text strong{font-weight:700;color:#78350f}
+.badge-strip{background:#fff;border-radius:16px;padding:14px;box-shadow:var(--sh-sm);border:1px solid var(--border);width:100%;margin-bottom:14px;text-align:left}
+.badge-row{display:flex;gap:8px}
+.badge-item{flex:1;background:var(--bg);border-radius:12px;padding:10px 8px;text-align:center;border:1px solid var(--border)}
+.badge-item.earned{background:var(--green-l);border-color:rgba(0,166,81,.3)}
+.badge-em{font-size:1.4rem;margin-bottom:4px}
+.badge-name{font-size:.6rem;font-weight:700;color:var(--text-2)}
+.badge-item.earned .badge-name{color:var(--green-d)}
+.badge-new{font-size:.52rem;background:var(--green);color:#fff;padding:2px 6px;border-radius:4px;font-weight:700;margin-top:3px;display:inline-block}
+.success-btns{display:flex;flex-direction:column;gap:8px;width:100%;padding-bottom:8px}
+.sb-primary{width:100%;padding:14px;background:linear-gradient(135deg,#00A651,#007d3c);color:#fff;border:none;border-radius:var(--r-sm);font-family:'DM Sans',sans-serif;font-size:.88rem;font-weight:700;cursor:pointer;box-shadow:0 4px 20px rgba(0,166,81,.35);transition:all .2s}
+.sb-primary:hover{transform:translateY(-1px)}
+.sb-sec{width:100%;padding:13px;background:#fff;border:1.5px solid var(--border);border-radius:var(--r-sm);font-family:'DM Sans',sans-serif;font-size:.85rem;font-weight:600;color:var(--text-2);cursor:pointer;transition:all .2s}
+.sb-sec:hover{background:var(--bg);border-color:var(--green);color:var(--green)}
+
+/* ══════════ SCREEN 7: FULL LEADERBOARD ══════════ */
+#s-lb{background:var(--bg)}
+.lb-full-hdr{background:linear-gradient(135deg,#0a1f12,#0d2a1a);padding:16px 20px 20px;border-bottom:1px solid rgba(255,255,255,.08);flex-shrink:0}
+.lb-full-hdr .sb{background:transparent;color:rgba(255,255,255,.8);padding:0 0 12px}
+.lb-full-title{font-family:'Syne',sans-serif;font-size:1.2rem;font-weight:800;color:#fff;letter-spacing:-.4px;margin-bottom:4px}
+.lb-full-sub{font-size:.7rem;color:rgba(255,255,255,.4)}
+.lb-full-tabs{display:flex;gap:6px;margin-top:14px}
+.lb-tab{padding:6px 14px;border-radius:var(--r-pill);font-size:.68rem;font-weight:700;cursor:pointer;transition:all .2s;border:1px solid rgba(255,255,255,.15);color:rgba(255,255,255,.5)}
+.lb-tab.active{background:var(--green);border-color:var(--green);color:#fff;box-shadow:0 2px 10px rgba(0,166,81,.4)}
+.lb-my-stats{display:flex;gap:8px;margin:14px 20px 0}
+.lb-stat{flex:1;background:#fff;border-radius:14px;padding:12px 10px;text-align:center;box-shadow:var(--sh-sm);border:1px solid var(--border)}
+.lb-stat-val{font-family:'Syne',sans-serif;font-size:1.1rem;font-weight:800;color:var(--text);line-height:1}
+.lb-stat-lbl{font-size:.58rem;color:var(--text-3);margin-top:3px;font-weight:500}
+.lb-full-list{padding:14px 20px 0}
+.lb-full-row{display:flex;align-items:center;gap:10px;padding:10px 14px;border-radius:14px;margin-bottom:6px;background:#fff;border:1px solid var(--border);cursor:pointer;transition:all .2s}
+.lb-full-row:hover{box-shadow:var(--sh-sm);transform:translateY(-1px)}
+.lb-full-row.you{background:var(--green-l);border-color:rgba(0,166,81,.3)}
+.lb-full-row.you:hover{box-shadow:0 4px 16px rgba(0,166,81,.2)}
+.lb-n-badge{width:22px;font-family:'Syne',sans-serif;font-size:.75rem;font-weight:800;color:var(--text-3);flex-shrink:0;text-align:center}
+.lb-full-av{width:32px;height:32px;border-radius:10px;display:flex;align-items:center;justify-content:center;font-size:.7rem;font-weight:800;flex-shrink:0}
+.lb-full-info{flex:1;min-width:0}
+.lb-full-name{font-size:.74rem;font-weight:700;color:var(--text)}
+.lb-full-meta{font-size:.58rem;color:var(--text-3);margin-top:1px}
+.lb-full-pts{font-family:'Syne',sans-serif;font-size:.82rem;font-weight:800;color:var(--text);white-space:nowrap}
+.lb-full-pts.green{color:var(--green)}
+
+/* ══════════ SHARED ANIMATIONS ══════════ */
+@keyframes fadeUp{from{opacity:0;transform:translateY(14px)}to{opacity:1;transform:translateY(0)}}
+@keyframes slideDown{from{transform:translateY(-20px);opacity:0}to{transform:translateY(0);opacity:1}}
+@keyframes popIn{0%{transform:scale(.4);opacity:0}70%{transform:scale(1.12)}100%{transform:scale(1);opacity:1}}
+@keyframes sway{0%,100%{transform:rotate(-8deg)}50%{transform:rotate(8deg)}}
+@keyframes pulse{0%,100%{opacity:1;transform:scale(1)}50%{opacity:.5;transform:scale(1.4)}}
+@keyframes confetti{0%{transform:translateY(-10px) rotate(0deg);opacity:1}100%{transform:translateY(200px) rotate(720deg);opacity:0}}
+@keyframes timerPulse{0%,100%{color:#fff}50%{color:#34d399}}
+
+/* ══════════ TOAST ══════════ */
+.toast{position:fixed;top:20px;left:50%;transform:translateX(-50%) translateY(-80px);background:#111;color:#fff;padding:11px 18px;border-radius:14px;font-size:.78rem;font-weight:600;z-index:9999;transition:transform .35s cubic-bezier(.34,1.56,.64,1),opacity .3s;opacity:0;white-space:nowrap;display:flex;align-items:center;gap:7px;box-shadow:0 8px 32px rgba(0,0,0,.3)}
+.toast.show{transform:translateX(-50%) translateY(0);opacity:1}
+.toast.g{background:linear-gradient(135deg,#166534,#14532d);border:1px solid rgba(0,166,81,.3)}
+
+/* ══════════ SIDEBAR INFO ══════════ */
+.sidebar{width:260px;flex-shrink:0;position:sticky;top:32px;height:fit-content}
+.sidebar-card{background:#fff;border-radius:18px;padding:20px;box-shadow:0 4px 24px rgba(0,0,0,.08);border:1px solid #e8ede9;margin-bottom:16px}
+.sidebar-title{font-family:'Syne',sans-serif;font-size:.9rem;font-weight:700;color:#111916;margin-bottom:12px;display:flex;align-items:center;gap:6px}
+.flow-step{display:flex;gap:10px;margin-bottom:12px;align-items:flex-start}
+.flow-step:last-child{margin-bottom:0}
+.flow-step-num{width:22px;height:22px;border-radius:7px;background:var(--green-l);border:1px solid rgba(0,166,81,.2);display:flex;align-items:center;justify-content:center;font-size:.62rem;font-weight:800;color:var(--green-d);flex-shrink:0;margin-top:1px}
+.flow-step-num.active{background:var(--green);color:#fff;border-color:var(--green)}
+.flow-step-num.done{background:#166534;color:#fff;border-color:#166534}
+.flow-step-info{flex:1}
+.flow-step-name{font-size:.72rem;font-weight:700;color:#111916}
+.flow-step-name.done{text-decoration:line-through;color:var(--text-3)}
+.flow-step-desc{font-size:.62rem;color:#5a6b62;margin-top:1px;line-height:1.4}
+.flow-connector{width:2px;height:12px;background:var(--border);margin:2px 0 2px 10px;border-radius:1px}
+.flow-connector.done{background:var(--green)}
+</style>
+</head>
+<body>
+
+<div class="phone-wrap">
+  <div class="phone-inner">
+    <div class="notch"><div class="notch-pill"></div></div>
+
+    <!-- ══ S1: LOCK SCREEN ══ -->
+    <div class="screen active" id="s-lock">
+      <div class="sb light">
+        <span id="lockTime">9:41</span>
+        <div class="sb-icons"><span>●●●</span><span>WiFi</span><span>■</span></div>
+      </div>
+      <div class="lock-body">
+        <div class="lock-time" id="lockTimeBig">9:41</div>
+        <div class="lock-date" id="lockDate">Monday, 23 June 2025</div>
+        <div class="lock-notif" onclick="goTo('s-lock','s-home')">
+          <div class="notif-icon">🌿</div>
+          <div class="notif-body">
+            <div class="notif-app">Healthify · Pantry Rescue</div>
+            <div class="notif-title">Your groceries are running low 🥬</div>
+            <div class="notif-sub">Ready for Week 2's rescue recipe? Spinach expires today!</div>
+          </div>
+          <div class="notif-time">now</div>
+        </div>
+        <div class="lock-notif" style="margin-top:8px;opacity:.55;transform:scale(.97)" onclick="goTo('s-lock','s-home')">
+          <div class="notif-icon" style="background:linear-gradient(135deg,#f59e0b,#d97706)">🏆</div>
+          <div class="notif-body">
+            <div class="notif-app">Healthify · Leaderboard</div>
+            <div class="notif-title">Rahul D. just hit 1,200 points</div>
+            <div class="notif-sub">You're 750 pts behind — cook today to catch up!</div>
+          </div>
+          <div class="notif-time">8m</div>
+        </div>
+        <div style="margin-top:auto"></div>
+        <div class="lock-swipe">
+          <div class="swipe-line"></div>
+          tap notification to open
+          <div class="swipe-line"></div>
+        </div>
+        <div class="home-bar" style="background:transparent"><div class="home-pill" style="background:rgba(255,255,255,.3)"></div></div>
+      </div>
+    </div>
+
+    <!-- ══ S2: HOME ══ -->
+    <div class="screen hidden" id="s-home">
+      <div class="sb"><span id="homeTime">9:41</span><div class="sb-icons">●●● WiFi ■</div></div>
+      <div class="top-header">
+        <div class="app-chip"><div class="app-chip-dot">🌿</div><span class="app-chip-text">Healthify</span></div>
+        <div class="header-row">
+          <div class="screen-title">Pantry Rescue <span class="leaf">🍃</span></div>
+          <div class="bell-btn" onclick="goTo('s-home','s-lb')">🔔<div class="bell-dot" id="bellDot"></div></div>
+        </div>
+        <div class="expiry-row">
+          <div class="expiry-pill"><div class="expiry-count" id="homeExpCount">3</div><span class="expiry-text">expiring ingredients</span></div>
+          <span class="expiry-hint" id="homeExpHint">Let's save them!</span>
+        </div>
+      </div>
+      <div class="scroll-body" id="homeScroll">
+        <div class="strip">
+          <div class="strip-label">Tap to learn more</div>
+          <div class="ings-row">
+            <div class="ing" id="ing0" onclick="tapIng(0,this)"><span class="ing-em">🥬</span><div><div class="ing-name">Spinach</div><div class="ing-exp exp-red">Today</div></div></div>
+            <div class="ing" id="ing1" onclick="tapIng(1,this)"><span class="ing-em">🍳</span><div><div class="ing-name">Eggs</div><div class="ing-exp exp-org">Tomorrow</div></div></div>
+            <div class="ing" id="ing2" onclick="tapIng(2,this)"><span class="ing-em">🍅</span><div><div class="ing-name">Tomatoes</div><div class="ing-exp exp-yel">2 days</div></div></div>
+          </div>
+          <div class="ing-tip" id="ingTip"></div>
+        </div>
+
+        <div class="sec">
+          <div class="sec-hdr">AI Rescue Recipe <span style="background:#f0fdf4;border:1px solid rgba(0,166,81,.2);border-radius:20px;padding:2px 7px;font-size:.55rem;font-weight:700;color:var(--green)">✨ AI</span><span class="sec-link" onclick="goTo('s-home','s-recipe')">See details →</span></div>
+          <div class="recipe-card" onclick="goTo('s-home','s-recipe')">
+            <div class="recipe-img">
+              <div class="ri-bg"></div>
+              <div class="plate"><div class="plate-food"><div class="sp sp1"></div><div class="sp sp2"></div><div class="sp sp3"></div><div class="td td1"></div><div class="td td2"></div></div></div>
+              <div class="ri-overlay"></div>
+              <div class="ai-badge"><div class="ai-dot"></div> AI Crafted</div>
+              <div class="ri-tags"><div class="ri-tag">⏱ 15 Mins</div><div class="ri-tag">🔥 Easy</div><div class="ri-tag">⭐ 4.8</div></div>
+            </div>
+            <div class="recipe-body">
+              <div class="recipe-cat">Breakfast</div>
+              <div class="recipe-name">Spinach &amp; Tomato Frittata</div>
+              <div class="rtags"><div class="rtag">⏱ 15 Mins</div><div class="rtag use">🥬 Uses Spinach &amp; Eggs</div><div class="rtag use">🍅 Uses Tomatoes</div></div>
+              <button class="cook-btn" onclick="event.stopPropagation();goTo('s-home','s-recipe')">
+                <span>View Recipe &amp; Start Cooking</span><span class="kpts">⚡ 50 pts</span>
+              </button>
+            </div>
+          </div>
+        </div>
+
+        <div class="sec">
+          <div class="sec-hdr">Mumbai's Zero-Waste Goal<span class="sec-link" onclick="goTo('s-home','s-lb')">City board →</span></div>
+          <div class="impact-card">
+            <div class="ic-top">
+              <div><div class="ic-title">Community Impact Tracker</div><div class="ic-city">Mumbai · June 2025</div></div>
+              <div class="live-badge">🌏 Live</div>
+            </div>
+            <div class="prog-row"><div class="prog-num" id="homeCityPts">8,500 <span>/ 10,000 pts</span></div><div class="prog-pct" id="homeCityPct">85%</div></div>
+            <div class="prog-track"><div class="prog-fill" id="homePF"></div></div>
+            <div class="ms-row"><span style="font-size:1rem">🍱</span><div class="ms-text" id="homeMs"><strong>1,500 more points</strong> until Healthify donates <strong>100 meals to Feeding India!</strong></div></div>
+            <div class="contrib-row"><div class="cavs"><div class="cav">RD</div><div class="cav">SM</div><div class="cav">AP</div><div class="cav">+</div></div><div class="ct"><strong id="homeCN">2,341</strong> Mumbaikars contributed</div></div>
+          </div>
+        </div>
+
+        <div class="sec">
+          <div class="karma-card" onclick="goTo('s-home','s-lb')">
+            <div class="ki">⚡</div>
+            <div class="kinfo">
+              <div class="kgreet">Your Karma Score</div>
+              <div class="ktotal" id="homeKarma">450 <span>pts</span></div>
+              <div class="knext">Cook today → reach <strong>500 pts</strong> &amp; earn a badge</div>
+            </div>
+            <div class="krank"><div class="kr-n" id="homeRank">#3</div><div class="kr-l">City Rank</div></div>
+          </div>
+        </div>
+
+        <div class="sec" style="padding-bottom:0">
+          <div class="sec-hdr">City Leaderboard <span class="sec-link" onclick="goTo('s-home','s-lb')">Full board →</span></div>
+        </div>
+        <div class="sec" style="padding-top:0">
+          <div class="lb-card">
+            <div class="lb-hdr"><div class="lb-hdr-title">🏆 Top Rescuers</div><div class="lb-scope">📍 Mumbai</div></div>
+            <div class="lb-row" onclick="goTo('s-home','s-lb')"><div class="lb-rank r1">🥇</div><div class="lb-av a1">RD</div><div class="lb-info"><div class="lb-n">Rahul D.</div><div class="lb-s">🔥 14-day streak</div></div><div class="lb-pc"><div class="lb-p" id="lb1">1,200</div><div class="lb-bw"><div class="lb-bt"><div class="lb-bf" id="lbb1" style="width:100%"></div></div></div><div class="lb-pl">KARMA PTS</div></div></div>
+            <div class="lb-row" onclick="goTo('s-home','s-lb')"><div class="lb-rank r2">🥈</div><div class="lb-av a2">SM</div><div class="lb-info"><div class="lb-n">Sneha M.</div><div class="lb-s">🔥 9-day streak</div></div><div class="lb-pc"><div class="lb-p" id="lb2">950</div><div class="lb-bw"><div class="lb-bt"><div class="lb-bf" id="lbb2" style="width:79%"></div></div></div><div class="lb-pl">KARMA PTS</div></div></div>
+            <div class="lb-row you" onclick="goTo('s-home','s-lb')"><div class="lb-rank r3">🥉</div><div class="lb-av a3">ME</div><div class="lb-info"><div class="lb-n">You <span class="you-tag">YOU</span></div><div class="lb-s" id="homeMyStreak">🔥 3-day streak · Cook today!</div></div><div class="lb-pc"><div class="lb-p" id="lb3" style="color:var(--green)">450</div><div class="lb-bw"><div class="lb-bt"><div class="lb-bf" id="lbb3" style="width:37.5%"></div></div></div><div class="lb-pl">KARMA PTS</div></div></div>
+            <div class="lb-footer"><span class="lb-ft" id="lbFt">Cook today's recipe to climb the board</span><span class="lb-fc">↑ +50 pts</span></div>
+          </div>
+        </div>
+        <div style="height:8px"></div>
+      </div>
+      <div class="home-bar"><div class="home-pill"></div></div>
+    </div>
+
+    <!-- ══ S3: RECIPE DETAIL ══ -->
+    <div class="screen hidden" id="s-recipe">
+      <div class="sb"><span id="recipeTime">9:41</span><div class="sb-icons">●●● WiFi ■</div></div>
+      <div class="nav-bar" style="padding-bottom:10px">
+        <div class="back-btn" onclick="goTo('s-recipe','s-home')">←</div>
+        <div class="nav-title">Recipe Details</div>
+        <div class="nav-right" onclick="showToast('Recipe saved to favourites ❤️')">Save</div>
+      </div>
+      <div class="scroll-body">
+        <div class="rd-hero">
+          <div class="ri-bg"></div>
+          <div class="rd-plate"><div class="rd-food"><div class="sp sp1"></div><div class="sp sp2"></div><div class="sp sp3"></div><div class="td td1"></div><div class="td td2"></div></div></div>
+          <div class="ri-overlay"></div>
+          <div class="ai-badge" style="top:44px"><div class="ai-dot"></div> AI Crafted for You</div>
+          <div class="rd-hero-tags"><div class="ri-tag">⏱ 15 Mins</div><div class="ri-tag">🔥 Easy</div><div class="ri-tag">⭐ 4.8 (218)</div><div class="ri-tag">🌱 Vegetarian</div></div>
+        </div>
+        <div class="rd-body">
+          <div class="rd-cat">Breakfast · Rescue Recipe</div>
+          <div class="rd-name">Spinach &amp; Tomato Frittata</div>
+          <div class="rd-meta">
+            <div class="rd-chip uses">🥬 Uses Spinach</div>
+            <div class="rd-chip uses">🍳 Uses Eggs</div>
+            <div class="rd-chip uses">🍅 Uses Tomatoes</div>
+          </div>
+          <div class="rd-divider"></div>
+          <div class="rd-section-title">About this rescue</div>
+          <div class="rd-desc">Your AI noticed spinach expiring today, eggs tomorrow, and tomatoes in 2 days. This classic Italian-inspired frittata uses all three beautifully — a protein-rich, flavour-packed breakfast that turns pantry stress into a gourmet moment. Zero waste, maximum taste.</div>
+          <div class="rd-divider"></div>
+          <div class="rd-section-title">Ingredients (2 servings)</div>
+          <div class="ing-list">
+            <div class="ing-item"><div class="ing-dot"></div><div class="ing-item-name">Baby Spinach</div><div class="ing-item-qty">80g</div><div class="ing-item-use">Expiring</div></div>
+            <div class="ing-item"><div class="ing-dot"></div><div class="ing-item-name">Free-range Eggs</div><div class="ing-item-qty">4 eggs</div><div class="ing-item-use">Expiring</div></div>
+            <div class="ing-item"><div class="ing-dot"></div><div class="ing-item-name">Roma Tomatoes</div><div class="ing-item-qty">2 medium</div><div class="ing-item-use">Expiring</div></div>
+            <div class="ing-item"><div class="ing-dot"></div><div class="ing-item-name">Feta Cheese</div><div class="ing-item-qty">40g</div></div>
+            <div class="ing-item"><div class="ing-dot"></div><div class="ing-item-name">Olive Oil, Salt, Pepper</div><div class="ing-item-qty">To taste</div></div>
+          </div>
+          <div class="rd-divider"></div>
+          <div class="rd-section-title">Nutrition (per serving)</div>
+          <div class="nut-grid">
+            <div class="nut-box"><div class="nut-val">230</div><div class="nut-lbl">Calories</div></div>
+            <div class="nut-box"><div class="nut-val">18g</div><div class="nut-lbl">Protein</div></div>
+            <div class="nut-box"><div class="nut-val">14g</div><div class="nut-lbl">Fat</div></div>
+            <div class="nut-box"><div class="nut-val">6g</div><div class="nut-lbl">Carbs</div></div>
+          </div>
+          <button class="start-btn" onclick="goTo('s-recipe','s-cook');initCook()">
+            🍳 Start Cooking Mode <span class="kpts" style="background:rgba(255,255,255,.2);border-radius:20px;padding:2px 10px;font-size:.72rem;font-weight:800">⚡ 50 pts</span>
+          </button>
+        </div>
+      </div>
+      <div class="home-bar"><div class="home-pill"></div></div>
+    </div>
+
+    <!-- ══ S4: COOKING MODE ══ -->
+    <div class="screen hidden" id="s-cook">
+      <div class="sb"><span id="cookTime">9:41</span><div class="sb-icons">●●● WiFi ■</div></div>
+      <div class="nav-bar" style="padding-bottom:10px">
+        <div class="back-btn" onclick="goTo('s-cook','s-recipe')">←</div>
+        <div class="nav-title" id="cookNavTitle">Step 1 of 5</div>
+        <div class="nav-right" id="cookNavSkip" onclick="goTo('s-cook','s-log')">Skip →</div>
+      </div>
+      <div class="cook-progress-bar"><div class="cook-progress-fill" id="cookPF" style="width:20%"></div></div>
+      <div class="scroll-body" id="cookScroll" style="background:#fff">
+        <div class="step-counter">
+          <div class="step-dots" id="stepDots"></div>
+          <div class="step-label" id="stepLabel">Step 1 · Prep</div>
+        </div>
+        <div class="step-card" id="stepCard">
+          <div class="step-visual" id="stepVisual"></div>
+          <div class="step-content">
+            <div class="step-num-badge" id="stepNum">1</div>
+            <div class="step-title" id="stepTitle"></div>
+            <div class="step-desc" id="stepDesc"></div>
+            <div class="step-tip" id="stepTip" style="display:none"><div class="step-tip-icon">💡</div><div class="step-tip-text" id="stepTipText"></div></div>
+          </div>
+        </div>
+        <div class="timer-box" id="timerBox" style="display:none">
+          <div class="timer-icon">⏱</div>
+          <div class="timer-info"><div class="timer-label">Cook Timer</div><div class="timer-val" id="timerVal">0:00</div></div>
+          <button class="timer-btn" id="timerBtn" onclick="toggleTimer()">Start</button>
+        </div>
+        <div class="cook-nav">
+          <button class="cn-back" id="cnBack" onclick="prevStep()">← Back</button>
+          <button class="cn-next" id="cnNext" onclick="nextStep()">Next Step →</button>
+        </div>
+      </div>
+      <div class="home-bar"><div class="home-pill"></div></div>
+    </div>
+
+    <!-- ══ S5: LOG MEAL ══ -->
+    <div class="screen hidden" id="s-log">
+      <div class="sb"><span id="logTime">9:41</span><div class="sb-icons">●●● WiFi ■</div></div>
+      <div class="nav-bar" style="padding-bottom:10px">
+        <div class="back-btn" onclick="goTo('s-log','s-cook')">←</div>
+        <div class="nav-title">Log Your Meal</div>
+        <div class="nav-right"></div>
+      </div>
+      <div class="scroll-body" style="background:#fff">
+        <div class="log-body">
+          <div class="log-hero">
+            <div class="log-check">✅</div>
+            <div class="log-title">You cooked it!</div>
+            <div class="log-sub">Log your meal to claim your 50 Green Karma Points and help Mumbai hit its zero-waste goal.</div>
+          </div>
+          <div class="log-photo-area" id="photoArea" onclick="fakePhoto()">
+            <div id="photoInner">
+              <div class="log-photo-inner">📷</div>
+              <div class="log-photo-text">Add a photo of your dish</div>
+              <div class="log-photo-sub">Optional — earn +5 bonus points</div>
+            </div>
+          </div>
+          <div class="log-rating">
+            <div class="log-rating-label"><span>How was it?</span><span id="ratingLabel" style="color:var(--text-3)">Tap to rate</span></div>
+            <div class="stars" id="stars">
+              <span class="star" onclick="setRating(1)">★</span>
+              <span class="star" onclick="setRating(2)">★</span>
+              <span class="star" onclick="setRating(3)">★</span>
+              <span class="star" onclick="setRating(4)">★</span>
+              <span class="star" onclick="setRating(5)">★</span>
+            </div>
+          </div>
+          <div class="log-serving">
+            <div class="srv-label">Servings eaten</div>
+            <div class="srv-row">
+              <button class="srv-btn sel" id="srv1" onclick="setSrv(1)">1 serving</button>
+              <button class="srv-btn" id="srv2" onclick="setSrv(2)">2 servings</button>
+              <button class="srv-btn" id="srv3" onclick="setSrv(3)">3+ servings</button>
+            </div>
+          </div>
+          <textarea class="log-note" id="logNote" placeholder="Any notes? (e.g. 'Added a pinch of chilli flakes — amazing!')" maxlength="120"></textarea>
+          <button class="log-submit" id="logSubmit" onclick="submitLog()">
+            <span id="logSubmitText">Claim 50 Karma Points ⚡</span>
+          </button>
+        </div>
+      </div>
+      <div class="home-bar"><div class="home-pill"></div></div>
+    </div>
+
+    <!-- ══ S6: SUCCESS ══ -->
+    <div class="screen hidden" id="s-success">
+      <div class="sb"><span id="successTime">9:41</span><div class="sb-icons">●●● WiFi ■</div></div>
+      <div class="success-body" id="successBody">
+        <div style="height:10px"></div>
+        <div class="success-ring">🌿</div>
+        <div class="success-title">Recipe Rescued! 🎉</div>
+        <div class="success-sub">You cooked the Spinach &amp; Tomato Frittata and saved 3 ingredients from going to waste.</div>
+        <div class="karma-earned-card">
+          <div class="ke-icon">⚡</div>
+          <div class="ke-info">
+            <div class="ke-label">Green Karma Earned</div>
+            <div class="ke-pts" id="earnedPts">+50 pts</div>
+            <div class="ke-sub" id="earnedBonus"></div>
+          </div>
+          <div class="ke-total">
+            <div class="ke-total-n" id="newTotalPts">500</div>
+            <div class="ke-total-l">Total<br>Score</div>
+          </div>
+        </div>
+        <div class="impact-strip">
+          <div class="is-title">🌏 Mumbai's Progress</div>
+          <div class="is-prog-row"><div class="is-pts" id="impactPts">8,550 <span>/ 10,000 pts</span></div><div class="is-pct" id="impactPct">85.5%</div></div>
+          <div class="is-prog-track"><div class="is-prog-fill" id="impactPF" style="width:0%"></div></div>
+          <div class="is-ms"><span style="font-size:.9rem">🍱</span><div class="is-ms-text" id="impactMs"><strong>1,450 more points</strong> until Healthify donates <strong>100 meals to Feeding India!</strong> You just moved the needle.</div></div>
+        </div>
+        <div class="badge-strip">
+          <div class="is-title">🏅 Badges</div>
+          <div class="badge-row">
+            <div class="badge-item earned"><div class="badge-em">🌱</div><div class="badge-name">First Rescue</div><div class="badge-new">NEW</div></div>
+            <div class="badge-item earned"><div class="badge-em">🔥</div><div class="badge-name">3-Day Streak</div><div class="badge-new">NEW</div></div>
+            <div class="badge-item"><div class="badge-em">🥗</div><div class="badge-name">5 Rescues</div><div class="badge-name" style="font-size:.55rem;margin-top:2px">3 more to go</div></div>
+            <div class="badge-item"><div class="badge-em">🌍</div><div class="badge-name">City Hero</div><div class="badge-name" style="font-size:.55rem;margin-top:2px">500 pts needed</div></div>
+          </div>
+        </div>
+        <div class="success-btns">
+          <button class="sb-primary" onclick="goTo('s-success','s-lb')">View City Leaderboard 🏆</button>
+          <button class="sb-sec" onclick="goTo('s-success','s-home');resetHome()">Back to Pantry Rescue</button>
+        </div>
+        <div style="height:8px"></div>
+      </div>
+      <div class="home-bar"><div class="home-pill"></div></div>
+    </div>
+
+    <!-- ══ S7: FULL LEADERBOARD ══ -->
+    <div class="screen hidden" id="s-lb">
+      <div class="lb-full-hdr">
+        <div class="sb" style="background:transparent;color:rgba(255,255,255,.8);padding:0 0 12px;margin-top:0">
+          <span id="lbTime">9:41</span><div class="sb-icons">●●● WiFi ■</div>
+        </div>
+        <div style="display:flex;align-items:center;gap:10px;margin-bottom:4px">
+          <div class="back-btn" onclick="lbBack()" style="background:rgba(255,255,255,.1);border-color:rgba(255,255,255,.15);color:#fff">←</div>
+          <div class="lb-full-title">Zero-Waste Leaderboard</div>
+        </div>
+        <div class="lb-full-sub">Mumbai · June 2025 · <span id="lbLive" style="color:var(--green)">● Live</span></div>
+        <div class="lb-full-tabs">
+          <div class="lb-tab active" onclick="switchTab(this,'city')">🌏 City</div>
+          <div class="lb-tab" onclick="switchTab(this,'friends')">👥 Friends</div>
+          <div class="lb-tab" onclick="switchTab(this,'week')">📅 This Week</div>
+        </div>
+      </div>
+      <div class="scroll-body" id="lbScroll">
+        <div class="lb-my-stats">
+          <div class="lb-stat"><div class="lb-stat-val" id="lbMyPts">450</div><div class="lb-stat-lbl">My Points</div></div>
+          <div class="lb-stat"><div class="lb-stat-val" id="lbMyRank">#3</div><div class="lb-stat-lbl">My Rank</div></div>
+          <div class="lb-stat"><div class="lb-stat-val">3</div><div class="lb-stat-lbl">Day Streak</div></div>
+          <div class="lb-stat"><div class="lb-stat-val">2</div><div class="lb-stat-lbl">Rescues</div></div>
+        </div>
+        <div class="lb-full-list" id="lbList"></div>
+        <div style="height:8px"></div>
+      </div>
+      <div class="home-bar"><div class="home-pill"></div></div>
+    </div>
+
+  </div><!-- /phone-inner -->
+</div><!-- /phone-wrap -->
+
+<!-- SIDEBAR -->
+<div class="sidebar">
+  <div class="sidebar-card">
+    <div class="sidebar-title">🗺️ User Journey</div>
+    <div id="flowSteps"></div>
+  </div>
+  <div class="sidebar-card">
+    <div class="sidebar-title" style="font-size:.8rem">💡 Pantry Rescue</div>
+    <div style="font-size:.68rem;color:#5a6b62;line-height:1.6">The AI identifies expiring groceries on Day 6 and generates a custom rescue recipe. Cooking it earns Green Karma Points that feed Mumbai's collective zero-waste goal — every 10,000 points = 100 real meals donated to <strong>Feeding India</strong>.</div>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+// ── STATE ────────────────────────────────────────────────────────────
+const S = {
+  karma: 450, city: 8500, cooked: false, rated: 0, photo: false, srv: 1,
+  bonus: 0, step: 0, timerSecs: 0, timerRunning: false, timerInterval: null,
+  currentScreen: 's-lock', lbTab: 'city', prevScreen: null
+};
+const MAX = 10000;
+
+// ── FLOW STEPS ────────────────────────────────────────────────────────
+const FLOW = [
+  {id:'s-lock',   name:'Lock Screen',     desc:'AI push notification triggers rescue'},
+  {id:'s-home',   name:'Pantry Rescue',   desc:'View expiring items & rescue recipe'},
+  {id:'s-recipe', name:'Recipe Detail',   desc:'Full ingredients, nutrition & steps'},
+  {id:'s-cook',   name:'Cooking Mode',    desc:'Step-by-step guided cooking with timer'},
+  {id:'s-log',    name:'Log Meal',        desc:'Photo, rating & submit to claim points'},
+  {id:'s-success',name:'Success!',        desc:'Karma earned, badges & city impact'},
+  {id:'s-lb',     name:'Leaderboard',     desc:'Full city board & your ranking'},
+];
+
+// ── COOKING STEPS ─────────────────────────────────────────────────────
+const STEPS = [
+  {em:'🔪',title:'Prep your ingredients',desc:'Wash and roughly chop the spinach. Slice the tomatoes into thin rounds. Crumble the feta. Crack all 4 eggs into a bowl, add a pinch of salt and pepper, and whisk well until combined.',tip:'Pat spinach dry with a paper towel — excess moisture can make the frittata watery.',timer:null,label:'Prep'},
+  {em:'🥘',title:'Sauté the vegetables',desc:'Heat 1 tbsp olive oil in an oven-safe 20cm skillet over medium heat. Add the spinach and cook for 2 minutes until wilted. Add the tomato slices and cook for another minute.',tip:'Use medium heat — high heat burns spinach quickly.',timer:180,label:'Cook'},
+  {em:'🍳',title:'Pour in the eggs',desc:'Pour the whisked egg mixture evenly over the vegetables. Scatter the crumbled feta on top. Let it cook undisturbed for 3–4 minutes until the edges are set but the centre is still slightly wobbly.',tip:'Don\'t stir once the eggs are in — you want layers, not scrambled eggs.',timer:240,label:'Set'},
+  {em:'🔥',title:'Finish under the grill',desc:'Transfer the skillet under a preheated grill (broiler) for 3–4 minutes until the top is golden and puffed. Watch closely — it can brown fast!',tip:'No oven-safe skillet? Cover with a lid and let steam finish the top for 3 minutes.',timer:240,label:'Grill'},
+  {em:'🍽️',title:'Rest, slice & serve',desc:'Remove from heat and let it rest for 2 minutes — this makes slicing much easier. Slide onto a board, cut into wedges, and serve with a squeeze of lemon. Enjoy your zero-waste breakfast!',tip:'Leftovers keep in the fridge for 2 days — great cold in a wrap!',timer:null,label:'Done'},
+];
+
+// ── LEADERBOARD DATA ──────────────────────────────────────────────────
+const LB_DATA = {
+  city:[
+    {n:'Rahul D.',  av:'RD',bg:'#fde68a',tc:'#92400e',pts:1200,streak:'🔥 14d',you:false},
+    {n:'Sneha M.',  av:'SM',bg:'#ddd6fe',tc:'#4c1d95',pts:950, streak:'🔥 9d', you:false},
+    {n:'You',       av:'ME',bg:'#e6f7ee',tc:'#007d3c',pts:450, streak:'🔥 3d', you:true},
+    {n:'Arjun P.',  av:'AP',bg:'#fef3c7',tc:'#92400e',pts:420, streak:'🔥 5d', you:false},
+    {n:'Kavya R.',  av:'KR',bg:'#fce7f3',tc:'#9d174d',pts:310, streak:'2d',    you:false},
+    {n:'Dev M.',    av:'DM',bg:'#e0f2fe',tc:'#0369a1',pts:290, streak:'🔥 7d', you:false},
+    {n:'Priya S.',  av:'PS',bg:'#f0fdf4',tc:'#166534',pts:245, streak:'1d',    you:false},
+  ],
+  friends:[
+    {n:'Sneha M.',  av:'SM',bg:'#ddd6fe',tc:'#4c1d95',pts:950, streak:'🔥 9d', you:false},
+    {n:'You',       av:'ME',bg:'#e6f7ee',tc:'#007d3c',pts:450, streak:'🔥 3d', you:true},
+    {n:'Arjun P.',  av:'AP',bg:'#fef3c7',tc:'#92400e',pts:420, streak:'🔥 5d', you:false},
+  ],
+  week:[
+    {n:'Kavya R.',  av:'KR',bg:'#fce7f3',tc:'#9d174d',pts:120, streak:'New!',  you:false},
+    {n:'You',       av:'ME',bg:'#e6f7ee',tc:'#007d3c',pts:50,  streak:'Today', you:true},
+    {n:'Dev M.',    av:'DM',bg:'#e0f2fe',tc:'#0369a1',pts:40,  streak:'Today', you:false},
+    {n:'Priya S.',  av:'PS',bg:'#f0fdf4',tc:'#166534',pts:30,  streak:'Today', you:false},
+  ]
+};
+
+// ── NAVIGATION ────────────────────────────────────────────────────────
+function goTo(from, to) {
+  const f = document.getElementById(from);
+  const t = document.getElementById(to);
+  f.className = 'screen slide-left';
+  t.className = 'screen active';
+  S.prevScreen = from;
+  S.currentScreen = to;
+  setTimeout(()=>{ f.className='screen hidden'; },400);
+  updateFlowUI(to);
+  updateClock();
+  if(to==='s-lb') buildLb();
+}
+function lbBack(){
+  const dest = S.prevScreen || 's-home';
+  goTo('s-lb', dest);
+}
+
+// ── CLOCK ────────────────────────────────────────────────────────────
+function updateClock(){
+  const n=new Date(),h=n.getHours().toString().padStart(2,'0'),m=n.getMinutes().toString().padStart(2,'0');
+  const t=h+':'+m;
+  ['lockTime','lockTimeBig','homeTime','recipeTime','cookTime','logTime','successTime','lbTime'].forEach(id=>{
+    const el=document.getElementById(id); if(el) el.textContent=t;
+  });
+}
+updateClock(); setInterval(updateClock,10000);
+document.getElementById('lockDate').textContent = new Date().toLocaleDateString('en-IN',{weekday:'long',day:'numeric',month:'long',year:'numeric'});
+
+// ── FLOW SIDEBAR ─────────────────────────────────────────────────────
+function buildFlowUI(){
+  const c=document.getElementById('flowSteps'); c.innerHTML='';
+  FLOW.forEach((f,i)=>{
+    const active=f.id===S.currentScreen;
+    const done=FLOW.findIndex(x=>x.id===S.currentScreen)>i;
+    const div=document.createElement('div');
+    div.className='flow-step';
+    div.innerHTML=`<div class="flow-step-num ${active?'active':done?'done':''}">${done?'✓':(i+1)}</div><div class="flow-step-info"><div class="flow-step-name ${done?'done':''}">${f.name}</div><div class="flow-step-desc">${f.desc}</div></div>`;
+    c.appendChild(div);
+    if(i<FLOW.length-1){const conn=document.createElement('div');conn.className='flow-connector'+(done?' done':'');c.appendChild(conn);}
+  });
+}
+function updateFlowUI(to){ S.currentScreen=to; buildFlowUI(); }
+buildFlowUI();
+
+// ── PROGRESS BAR INIT ────────────────────────────────────────────────
+setTimeout(()=>{ document.getElementById('homePF').style.width=(S.city/MAX*100)+'%'; },400);
+
+// ── INGREDIENT TIPS ───────────────────────────────────────────────────
+const ING_TIPS=[
+  {title:'Baby Spinach — 80g',body:'High in iron & folate. Delicate leaves go bad fast once opened. Perfect wilted into eggs or blended into a green smoothie today.'},
+  {title:'Free-range Eggs — 4 left',body:'High protein, extremely versatile. Best used within 3 weeks of lay date. Ideal for frittatas, omelettes, or a quick scramble.'},
+  {title:'Roma Tomatoes — 3 left',body:'Rich in lycopene & vitamin C. Starting to soften — roast them, slice into a sauce, or use raw on your frittata for brightness.'},
+];
+let activeIng=-1;
+function tapIng(i,el){
+  const tip=document.getElementById('ingTip');
+  if(activeIng===i){tip.style.display='none';el.classList.remove('sel');activeIng=-1;return;}
+  document.querySelectorAll('.ing').forEach(c=>c.classList.remove('sel'));
+  el.classList.add('sel'); activeIng=i;
+  tip.style.display='block';
+  tip.innerHTML=`<strong>${ING_TIPS[i].title}</strong><br>${ING_TIPS[i].body}`;
+}
+
+// ── COOKING MODE ──────────────────────────────────────────────────────
+function initCook(){ S.step=0; renderStep(); }
+function renderStep(){
+  const s=STEPS[S.step];
+  document.getElementById('cookNavTitle').textContent=`Step ${S.step+1} of ${STEPS.length}`;
+  document.getElementById('stepLabel').textContent=`Step ${S.step+1} · ${s.label}`;
+  document.getElementById('stepNum').textContent=S.step+1;
+  document.getElementById('stepVisual').innerHTML=`<div style="font-size:4rem">${s.em}</div><div class="step-num-badge">${S.step+1}</div>`;
+  document.getElementById('stepTitle').textContent=s.title;
+  document.getElementById('stepDesc').textContent=s.desc;
+  const tipEl=document.getElementById('stepTip');
+  if(s.tip){tipEl.style.display='flex';document.getElementById('stepTipText').textContent=s.tip;}
+  else tipEl.style.display='none';
+  // dots
+  const dots=document.getElementById('stepDots'); dots.innerHTML='';
+  STEPS.forEach((_,i)=>{const d=document.createElement('div');d.className='step-dot'+(i===S.step?' active':i<S.step?' done':'');dots.appendChild(d);});
+  // progress bar
+  document.getElementById('cookPF').style.width=((S.step+1)/STEPS.length*100)+'%';
+  // timer
+  clearInterval(S.timerInterval); S.timerRunning=false; S.timerSecs=s.timer||0;
+  const tb=document.getElementById('timerBox');
+  if(s.timer){tb.style.display='flex';document.getElementById('timerBtn').textContent='Start';document.getElementById('timerBtn').className='timer-btn';document.getElementById('timerVal').textContent=fmtTime(s.timer);}
+  else tb.style.display='none';
+  // back/next
+  document.getElementById('cnBack').style.opacity=S.step===0?'.4':'1';
+  document.getElementById('cnBack').disabled=S.step===0;
+  const nextBtn=document.getElementById('cnNext');
+  if(S.step===STEPS.length-1){nextBtn.textContent='Done — Log My Meal 🌿';nextBtn.style.background='linear-gradient(135deg,#166534,#14532d)';}
+  else{nextBtn.textContent='Next Step →';nextBtn.style.background='linear-gradient(135deg,#00A651,#007d3c)';}
+  document.getElementById('cookScroll').scrollTop=0;
+}
+function nextStep(){
+  if(S.step<STEPS.length-1){S.step++;renderStep();}
+  else{clearInterval(S.timerInterval);goTo('s-cook','s-log');}
+}
+function prevStep(){if(S.step>0){S.step--;renderStep();}}
+function toggleTimer(){
+  if(!S.timerRunning){
+    S.timerRunning=true;
+    document.getElementById('timerBtn').textContent='Pause';
+    document.getElementById('timerBtn').className='timer-btn running';
+    S.timerInterval=setInterval(()=>{
+      if(S.timerSecs>0){
+        S.timerSecs--;
+        document.getElementById('timerVal').textContent=fmtTime(S.timerSecs);
+        if(S.timerSecs===0){
+          clearInterval(S.timerInterval);S.timerRunning=false;
+          document.getElementById('timerBtn').textContent='Done ✓';
+          document.getElementById('timerBtn').className='timer-btn';
+          document.getElementById('timerVal').style.color='#34d399';
+          showToast('⏱ Timer done — ready for next step!');
+        }
+      }
+    },1000);
+  } else {
+    clearInterval(S.timerInterval); S.timerRunning=false;
+    document.getElementById('timerBtn').textContent='Resume';
+    document.getElementById('timerBtn').className='timer-btn';
+  }
+}
+function fmtTime(s){return Math.floor(s/60)+':'+(s%60).toString().padStart(2,'0');}
+
+// ── LOG MEAL ─────────────────────────────────────────────────────────
+function fakePhoto(){
+  const area=document.getElementById('photoArea');
+  if(S.photo) return;
+  S.photo=true; S.bonus+=5;
+  area.classList.add('has-photo');
+  area.innerHTML=`<div style="font-size:4rem;line-height:1;padding:40px 0;background:linear-gradient(135deg,#f0fdf4,#dcfce7);display:flex;align-items:center;justify-content:center;height:100%;border-radius:16px">🍳</div><div class="photo-overlay">📷 Photo added · +5 pts</div>`;
+  showToast('📷 Photo added! +5 bonus karma points');
+}
+function setRating(n){
+  S.rated=n;
+  const labels=['','Didn\'t enjoy it','It was okay','Pretty good!','Really loved it','Absolutely amazing! ⭐'];
+  document.getElementById('ratingLabel').textContent=labels[n];
+  document.getElementById('ratingLabel').style.color='var(--gold)';
+  document.querySelectorAll('.star').forEach((s,i)=>{s.classList.toggle('lit',i<n);});
+}
+function setSrv(n){
+  S.srv=n;
+  ['srv1','srv2','srv3'].forEach((id,i)=>{document.getElementById(id).classList.toggle('sel',i+1===n);});
+}
+function submitLog(){
+  const btn=document.getElementById('logSubmit');
+  btn.classList.add('loading');
+  document.getElementById('logSubmitText').textContent='Logging meal…';
+  setTimeout(()=>{
+    S.cooked=true;
+    const earned=50+S.bonus;
+    const prev=S.karma;
+    S.karma+=earned; S.city+=earned;
+    // update success screen
+    document.getElementById('earnedPts').textContent='+'+earned+' pts';
+    document.getElementById('earnedBonus').textContent=S.bonus>0?'Includes +'+S.bonus+' photo bonus':'Base rescue points';
+    document.getElementById('newTotalPts').textContent=S.karma;
+    const newCity=S.city; const newPct=(newCity/MAX*100).toFixed(1);
+    document.getElementById('impactPts').innerHTML=newCity.toLocaleString()+' <span>/ 10,000 pts</span>';
+    document.getElementById('impactPct').textContent=newPct+'%';
+    document.getElementById('impactMs').innerHTML=`<strong>${(MAX-newCity).toLocaleString()} more points</strong> until Healthify donates <strong>100 meals to Feeding India!</strong> You just moved the needle.`;
+    setTimeout(()=>{document.getElementById('impactPF').style.width=newPct+'%';},600);
+    // update home
+    document.getElementById('homeKarma').innerHTML=S.karma+' <span>pts</span>';
+    document.getElementById('lb3').textContent=S.karma;
+    document.getElementById('lbb3').style.width=(S.karma/1200*100)+'%';
+    document.getElementById('homeMyStreak').textContent='🔥 3-day streak · Recipe rescued!';
+    document.getElementById('lbFt').textContent='Great job! You moved up the board.';
+    document.getElementById('homeExpCount').textContent='0';
+    document.getElementById('homeExpHint').textContent='All saved! Zero waste this week 🎉';
+    document.getElementById('homeCityPts').innerHTML=S.city.toLocaleString()+' <span>/ 10,000 pts</span>';
+    document.getElementById('homeCityPct').textContent=newPct+'%';
+    document.getElementById('homePF').style.width=newPct+'%';
+    document.getElementById('homeCN').textContent='2,342';
+    document.getElementById('homeMs').innerHTML=`<strong>${(MAX-S.city).toLocaleString()} more points</strong> until Healthify donates <strong>100 meals to Feeding India!</strong>`;
+    // mark ings
+    ['ing0','ing1','ing2'].forEach(id=>{const c=document.getElementById(id);c.classList.remove('sel');c.style.opacity='.5';c.style.textDecoration='line-through';c.onclick=null;});
+    document.getElementById('ingTip').style.display='none';
+    // update lb data
+    LB_DATA.city.find(r=>r.you).pts=S.karma;
+    LB_DATA.city.sort((a,b)=>b.pts-a.pts);
+    const myRank=LB_DATA.city.findIndex(r=>r.you)+1;
+    document.getElementById('homeRank').textContent='#'+myRank;
+    document.getElementById('lbMyPts').textContent=S.karma;
+    document.getElementById('lbMyRank').textContent='#'+myRank;
+    goTo('s-log','s-success');
+    spawnConfetti();
+  },1400);
+}
+
+// ── CONFETTI ─────────────────────────────────────────────────────────
+function spawnConfetti(){
+  const colors=['#00A651','#f59e0b','#ef4444','#3b82f6','#a855f7','#34d399','#fbbf24'];
+  const phone=document.querySelector('.phone-inner');
+  for(let i=0;i<24;i++){
+    const p=document.createElement('div');
+    p.style.cssText=`position:absolute;width:9px;height:9px;border-radius:2px;background:${colors[Math.floor(Math.random()*colors.length)]};left:${10+Math.random()*80}%;top:20%;animation:confetti ${0.8+Math.random()*0.8}s ease forwards;animation-delay:${Math.random()*0.4}s;z-index:500;pointer-events:none`;
+    phone.appendChild(p);
+    setTimeout(()=>p.remove(),1600);
+  }
+}
+
+// ── LEADERBOARD ───────────────────────────────────────────────────────
+function buildLb(){
+  const data=LB_DATA[S.lbTab];
+  const list=document.getElementById('lbList'); list.innerHTML='';
+  const medals=['🥇','🥈','🥉'];
+  data.forEach((r,i)=>{
+    const div=document.createElement('div');
+    div.className='lb-full-row'+(r.you?' you':'');
+    div.innerHTML=`
+      <div class="lb-n-badge">${i<3?medals[i]:(i+1)}</div>
+      <div class="lb-full-av" style="background:${r.bg};color:${r.tc}">${r.av}</div>
+      <div class="lb-full-info">
+        <div class="lb-full-name">${r.n}${r.you?' <span class="you-tag">YOU</span>':''}</div>
+        <div class="lb-full-meta">${r.streak} streak</div>
+      </div>
+      <div class="lb-full-pts${r.you?' green':''}">${r.pts.toLocaleString()} pts</div>`;
+    list.appendChild(div);
+  });
+}
+function switchTab(el,tab){
+  document.querySelectorAll('.lb-tab').forEach(t=>t.classList.remove('active'));
+  el.classList.add('active'); S.lbTab=tab; buildLb();
+}
+
+// ── TOAST ─────────────────────────────────────────────────────────────
+let toastTimer;
+function showToast(msg,green){
+  const t=document.getElementById('toast');
+  t.textContent=msg; t.className='toast show'+(green?' g':'');
+  clearTimeout(toastTimer);
+  toastTimer=setTimeout(()=>{t.className='toast';},2800);
+}
+
+// ── RESET ─────────────────────────────────────────────────────────────
+function resetHome(){ updateFlowUI('s-home'); }
+</script>
+</body>
+</html>
