@@ -12,31 +12,37 @@ const STATIC_TRACKERS = [
     id: "track-food",
     label: "Track Food",
     icon: UtensilsCrossed,
+    supportsCounter: true,
   },
   {
     id: "weight",
     label: "Weight",
     icon: Scale,
+    supportsCounter: false,
   },
   {
     id: "workout",
     label: "Workout",
     icon: Dumbbell,
+    supportsCounter: true,
   },
   {
     id: "steps",
     label: "Steps",
     icon: Footprints,
+    supportsCounter: true,
   },
   {
     id: "sleep",
     label: "Sleep",
     icon: MoonStar,
+    supportsCounter: true,
   },
   {
     id: "water",
     label: "Water",
     icon: Droplets,
+    supportsCounter: true,
   },
 ];
 
@@ -50,11 +56,32 @@ function formatCalorieTarget(calorieTarget) {
   return `Target: ${parsedTarget.toLocaleString("en-IN")} kcal/day`;
 }
 
+function formatTrackerCount(trackerId, trackerCount) {
+  if (trackerId === "steps") {
+    return trackerCount.toLocaleString("en-IN");
+  }
+
+  return String(trackerCount);
+}
+
 export function HomeScreen({
   calorieTarget = 1800,
   membershipLabel = "Premium",
   onGenerateMealPlan = () => {},
+  trackerCounts = {},
+  onIncrementTracker = () => {},
+  onDecrementTracker = () => {},
 }) {
+  function getTrackerCount(trackerId) {
+    const parsedCount = Number.parseInt(String(trackerCounts?.[trackerId]), 10);
+
+    if (!Number.isFinite(parsedCount) || parsedCount < 0) {
+      return 0;
+    }
+
+    return parsedCount;
+  }
+
   return (
     <section className="home-screen" aria-label="Home screen">
       <header className="home-promo-header">
@@ -89,6 +116,7 @@ export function HomeScreen({
           <ul className="home-tracker-list">
             {STATIC_TRACKERS.map((tracker) => {
               const Icon = tracker.icon;
+              const trackerCount = getTrackerCount(tracker.id);
               const helperText =
                 tracker.id === "track-food"
                   ? formatCalorieTarget(calorieTarget)
@@ -104,6 +132,31 @@ export function HomeScreen({
                     <span className="home-tracker-title">{tracker.label}</span>
                     <span className="home-tracker-meta">{helperText}</span>
                   </span>
+
+                  {tracker.supportsCounter ? (
+                    <span className="home-tracker-controls">
+                      <button
+                        type="button"
+                        className="home-tracker-adjust-button"
+                        onClick={() => onDecrementTracker(tracker.id)}
+                        disabled={trackerCount <= 0}
+                        aria-label={`Decrease ${tracker.label}`}
+                      >
+                        -
+                      </button>
+                      <span className="home-tracker-count" aria-live="polite">
+                        {formatTrackerCount(tracker.id, trackerCount)}
+                      </span>
+                      <button
+                        type="button"
+                        className="home-tracker-adjust-button"
+                        onClick={() => onIncrementTracker(tracker.id)}
+                        aria-label={`Increase ${tracker.label}`}
+                      >
+                        +
+                      </button>
+                    </span>
+                  ) : null}
                 </li>
               );
             })}

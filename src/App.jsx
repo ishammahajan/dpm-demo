@@ -40,6 +40,58 @@ const DEFAULT_USER_PREFERENCES = {
   durationDays: 5,
   monthlyBudget: 5000,
 };
+const HOME_TRACKER_COUNTER_CONFIG = {
+  "track-food": {
+    defaultValue: 2,
+    step: 1,
+  },
+  workout: {
+    defaultValue: 1,
+    step: 1,
+  },
+  steps: {
+    defaultValue: 4500,
+    step: 500,
+  },
+  sleep: {
+    defaultValue: 7,
+    step: 1,
+  },
+  water: {
+    defaultValue: 4,
+    step: 1,
+  },
+};
+
+function normalizeTrackerCount(counterValue) {
+  const parsedCounterValue = Number.parseInt(String(counterValue), 10);
+
+  if (!Number.isFinite(parsedCounterValue) || parsedCounterValue < 0) {
+    return 0;
+  }
+
+  return parsedCounterValue;
+}
+
+function resolveTrackerStep(trackerConfig) {
+  const parsedStep = Number.parseInt(String(trackerConfig?.step), 10);
+
+  if (!Number.isFinite(parsedStep) || parsedStep <= 0) {
+    return 1;
+  }
+
+  return parsedStep;
+}
+
+function createInitialHomeTrackerCounts() {
+  return Object.entries(HOME_TRACKER_COUNTER_CONFIG).reduce(
+    (trackerCounts, [trackerId, trackerConfig]) => {
+      trackerCounts[trackerId] = normalizeTrackerCount(trackerConfig.defaultValue);
+      return trackerCounts;
+    },
+    {},
+  );
+}
 
 const IS_FALLBACK_ONLY_MODE = OPENROUTER_API_KEY.trim().length === 0;
 const FALLBACK_MODE_MESSAGE =
@@ -690,6 +742,9 @@ function App() {
   );
   const [, setGenerationPreference] = useState("");
   const [toastMessage, setToastMessage] = useState("");
+  const [homeTrackerCounts, setHomeTrackerCounts] = useState(
+    createInitialHomeTrackerCounts,
+  );
   const [presentationModeState, setPresentationModeState] = useState(() => ({
     ...INITIAL_PRESENTATION_MODE_STATE,
   }));
@@ -738,6 +793,42 @@ function App() {
   function cancelPresentationMode() {
     stopPresentationMode("cancelled");
   }
+
+  const handleTrackerIncrement = useCallback((trackerId) => {
+    if (!Object.hasOwn(HOME_TRACKER_COUNTER_CONFIG, trackerId)) {
+      return;
+    }
+
+    const trackerConfig = HOME_TRACKER_COUNTER_CONFIG[trackerId];
+    const trackerStep = resolveTrackerStep(trackerConfig);
+
+    setHomeTrackerCounts((previousCounts) => {
+      const safePreviousCount = normalizeTrackerCount(previousCounts?.[trackerId]);
+
+      return {
+        ...previousCounts,
+        [trackerId]: safePreviousCount + trackerStep,
+      };
+    });
+  }, []);
+
+  const handleTrackerDecrement = useCallback((trackerId) => {
+    if (!Object.hasOwn(HOME_TRACKER_COUNTER_CONFIG, trackerId)) {
+      return;
+    }
+
+    const trackerConfig = HOME_TRACKER_COUNTER_CONFIG[trackerId];
+    const trackerStep = resolveTrackerStep(trackerConfig);
+
+    setHomeTrackerCounts((previousCounts) => {
+      const safePreviousCount = normalizeTrackerCount(previousCounts?.[trackerId]);
+
+      return {
+        ...previousCounts,
+        [trackerId]: Math.max(0, safePreviousCount - trackerStep),
+      };
+    });
+  }, []);
 
   const ingredientBrandsById = useMemo(
     () => createIngredientBrandsById(mealData.ingredients),
@@ -1626,6 +1717,9 @@ function App() {
                   calorieTarget={userPreferences.calorieTarget}
                   membershipLabel="Premium"
                   onGenerateMealPlan={toOnboardingFromHome}
+                  trackerCounts={homeTrackerCounts}
+                  onIncrementTracker={handleTrackerIncrement}
+                  onDecrementTracker={handleTrackerDecrement}
                 />
               ) : currentScreen === "onboarding" && !hasOnboarded ? (
                 <OnboardingFlow

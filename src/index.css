@@ -2446,6 +2446,7 @@ body {
 .home-tracker-copy-wrap {
   min-width: 0;
   display: grid;
+  flex: 1;
 }
 
 .home-tracker-title {
@@ -2457,6 +2458,54 @@ body {
 .home-tracker-meta {
   font-size: 11px;
   color: #475569;
+}
+
+.home-tracker-controls {
+  margin-left: auto;
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+}
+
+.home-tracker-adjust-button {
+  width: 23px;
+  height: 23px;
+  border-radius: 50%;
+  border: 1px solid #cbd5e1;
+  background: #ffffff;
+  color: #334155;
+  font-size: 14px;
+  font-weight: 700;
+  line-height: 1;
+  display: grid;
+  place-items: center;
+  cursor: pointer;
+  transition:
+    background-color var(--motion-duration-fast) var(--motion-ease-standard),
+    border-color var(--motion-duration-fast) var(--motion-ease-standard),
+    transform var(--motion-duration-fast) var(--motion-ease-standard);
+}
+
+.home-tracker-adjust-button:hover {
+  background: #f1f5f9;
+  border-color: #94a3b8;
+}
+
+.home-tracker-adjust-button:active {
+  transform: scale(0.96);
+}
+
+.home-tracker-adjust-button:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+.home-tracker-count {
+  min-width: 16px;
+  text-align: center;
+  font-size: 12px;
+  font-weight: 700;
+  color: #0f172a;
 }
 
 .home-meal-cta-card {
