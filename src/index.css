@@ -237,6 +237,69 @@ body {
   background: rgba(45, 181, 68, 0.2);
 }
 
+.wallet-chip-group {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.wallet-tooltip-trigger {
+  width: 20px;
+  height: 20px;
+  border: 0;
+  border-radius: 999px;
+  padding: 0;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  color: #34d399;
+  background: transparent;
+  cursor: pointer;
+  transition:
+    background-color var(--motion-duration-fast) var(--motion-ease-standard),
+    color var(--motion-duration-fast) var(--motion-ease-standard);
+}
+
+.wallet-tooltip-trigger:hover {
+  background: rgba(45, 181, 68, 0.2);
+}
+
+.wallet-tooltip-trigger:focus-visible {
+  outline: 2px solid #86efac;
+  outline-offset: 1px;
+}
+
+.wallet-tooltip-popover {
+  position: absolute;
+  top: calc(100% + 10px);
+  right: 0;
+  z-index: 10;
+  max-width: 220px;
+  border-radius: 10px;
+  padding: 10px 14px;
+  background: #ffffff;
+  color: #1f2937;
+  font-size: 12px;
+  font-weight: 600;
+  line-height: 1.4;
+  box-shadow:
+    0 10px 24px rgba(15, 23, 42, 0.16),
+    0 2px 8px rgba(15, 23, 42, 0.08);
+}
+
+.wallet-tooltip-popover::before {
+  content: "";
+  position: absolute;
+  top: -6px;
+  right: 12px;
+  width: 0;
+  height: 0;
+  border-left: 6px solid transparent;
+  border-right: 6px solid transparent;
+  border-bottom: 6px solid #ffffff;
+}
+
 .avatar-chip {
   width: 32px;
   height: 32px;
