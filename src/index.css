@@ -486,9 +486,19 @@ body {
   gap: 7px;
 }
 
+.meal-custom-input-shell.is-loading {
+  border-color: #d4dce7;
+  background: rgba(255, 255, 255, 0.62);
+  opacity: 0.72;
+}
+
 .meal-custom-input-shell:focus-within {
   border-color: #8ad198;
   box-shadow: 0 0 0 2px rgba(45, 181, 68, 0.16);
+}
+
+.meal-custom-input-shell.is-loading:focus-within {
+  box-shadow: none;
 }
 
 .meal-custom-generate-input {
@@ -505,6 +515,11 @@ body {
   outline: none;
 }
 
+.meal-custom-input-shell.is-loading .meal-custom-generate-input {
+  color: #64748b;
+  cursor: not-allowed;
+}
+
 .meal-custom-generate-button {
   flex-shrink: 0;
 }
@@ -516,6 +531,10 @@ body {
   padding: 10px;
   display: grid;
   gap: 10px;
+}
+
+.meal-day-overview.is-generating .meal-day-cards-scroll {
+  opacity: 0.72;
 }
 
 .meal-day-overview-head {
@@ -541,6 +560,24 @@ body {
   font-size: 11px;
   font-weight: 700;
   color: #334155;
+}
+
+.meal-day-generating-indicator {
+  margin: 0;
+  border-radius: var(--pill-radius);
+  border: 1px solid #b7dcc0;
+  background: #ebf8ee;
+  color: #166534;
+  padding: 4px 8px;
+  font-size: 11px;
+  font-weight: 700;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.meal-day-generating-spinner {
+  animation: spin 1s linear infinite;
 }
 
 .meal-day-empty {

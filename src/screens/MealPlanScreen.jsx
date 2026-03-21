@@ -3,6 +3,7 @@ import {
   ChevronDown,
   Drumstick,
   Flame,
+  LoaderCircle,
   Search,
   Sparkles,
   Waves,
@@ -178,7 +179,9 @@ export function MealPlanScreen({
             id={CUSTOM_PREFERENCE_INPUT_ID}
             aria-label="Custom preference generator"
           >
-            <div className="meal-custom-input-shell">
+            <div
+              className={`meal-custom-input-shell${isGenerating ? " is-loading" : ""}`}
+            >
               <Search size={14} aria-hidden="true" />
               <input
                 type="text"
@@ -202,10 +205,21 @@ export function MealPlanScreen({
           </div>
         ) : null}
 
-        <section className="meal-day-overview" aria-label="Daily meal overview">
+        <section
+          className={`meal-day-overview${isGenerating ? " is-generating" : ""}`}
+          aria-label="Daily meal overview"
+          aria-busy={isGenerating}
+        >
           <div className="meal-day-overview-head">
             <h2 className="meal-day-overview-title">Daily Overview</h2>
-            <p className="meal-day-overview-count">{safeDays.length} cards</p>
+            {isGenerating ? (
+              <p className="meal-day-generating-indicator" role="status" aria-live="polite">
+                <LoaderCircle size={13} className="meal-day-generating-spinner" aria-hidden="true" />
+                Generating updated plan...
+              </p>
+            ) : (
+              <p className="meal-day-overview-count">{safeDays.length} cards</p>
+            )}
           </div>
 
           {safeDays.length === 0 ? (
