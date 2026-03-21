@@ -7,6 +7,7 @@ import { BottomNav } from "./components/BottomNav";
 import { Toast } from "./components/Toast";
 import {
   budgetDefaults,
+  defaultWalletBalance,
   deliveryPartner,
   demoModeEnabled,
 } from "./data/constants";
@@ -631,6 +632,33 @@ function getPresentationStopMessage(stopReason) {
   return "Presentation mode ended.";
 }
 
+function resolveWalletDeductionAmount(cartTotal, confirmedCartSummary) {
+  if (Number.isFinite(cartTotal) && cartTotal >= 0) {
+    return cartTotal;
+  }
+
+  if (
+    Number.isFinite(confirmedCartSummary?.cartTotal) &&
+    confirmedCartSummary.cartTotal >= 0
+  ) {
+    return confirmedCartSummary.cartTotal;
+  }
+
+  if (!Array.isArray(confirmedCartSummary?.lineItems)) {
+    return 0;
+  }
+
+  return confirmedCartSummary.lineItems.reduce((runningTotal, lineItem) => {
+    const selectedPrice = lineItem?.selectedPrice;
+
+    if (!Number.isFinite(selectedPrice) || selectedPrice < 0) {
+      return runningTotal;
+    }
+
+    return runningTotal + selectedPrice;
+  }, 0);
+}
+
 function App() {
   const isDemoModeEnabled = demoModeEnabled;
 
@@ -651,6 +679,7 @@ function App() {
   const [swapAcceptanceByIngredientId, setSwapAcceptanceByIngredientId] =
     useState({});
   const [confirmedCartSummary, setConfirmedCartSummary] = useState(null);
+  const [walletBalance, setWalletBalance] = useState(defaultWalletBalance);
   const [orderLifecycleState, setOrderLifecycleState] = useState(() => ({
     ...INITIAL_ORDER_LIFECYCLE_STATE,
   }));
@@ -1184,6 +1213,28 @@ function App() {
     toOrderConfirm(options);
   }
 
+  function handleWalletDeduction(amount) {
+    const safeAmount = Number(amount);
+
+    if (!Number.isFinite(safeAmount) || safeAmount <= 0) {
+      return;
+    }
+
+    setWalletBalance((previousBalance) =>
+      Math.max(0, previousBalance - safeAmount),
+    );
+  }
+
+  function handleAddMoney(amount) {
+    const safeAmount = Number(amount);
+
+    if (!Number.isFinite(safeAmount) || safeAmount <= 0) {
+      return;
+    }
+
+    setWalletBalance((previousBalance) => previousBalance + safeAmount);
+  }
+
   function handlePlaceOrder(_deliveryPartnerName, options = {}) {
     if (!isPresentationInteraction(options)) {
       stopPresentationMode("manual-interaction");
@@ -1198,6 +1249,9 @@ function App() {
     }
 
     clearOrderLifecycleTimers();
+    handleWalletDeduction(
+      resolveWalletDeductionAmount(options?.cartTotal, confirmedCartSummary),
+    );
     setOrderLifecycleState({
       isPlacingOrder: true,
       isOrderComplete: false,
@@ -1513,7 +1567,9 @@ function App() {
   return (
     <div className="app-shell" style={appTokenStyles}>
       <div className="mobile-frame">
-        {shouldHideGlobalTopBar ? null : <AppTopBar userName="Ananya" />}
+        {shouldHideGlobalTopBar ? null : (
+          <AppTopBar userName="Ananya" walletBalance={walletBalance} />
+        )}
         <div
           className="demo-live-region"
           role="status"
@@ -1625,11 +1681,13 @@ function App() {
                 <OrderConfirmScreen
                   mealData={mealData}
                   budget={runtimeBudget}
+                  walletBalance={walletBalance}
                   confirmedCartSummary={confirmedCartSummary}
                   orderLifecycleState={orderLifecycleState}
                   onBack={toPriceCompare}
                   onBackToPlan={handleBackToPlanFromOrderConfirm}
                   onPlaceOrder={handlePlaceOrder}
+                  onAddMoney={handleAddMoney}
                 />
               ) : (
                 <MealPlanScreen

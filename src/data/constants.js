@@ -4,6 +4,7 @@ export const budgetDefaults = {
 };
 
 export const defaultMonthlyBudgetLimit = 5000;
+export const defaultWalletBalance = 1500;
 
 // Legacy fallback object for callers that still expect the original shape.
 export const userBudget = {

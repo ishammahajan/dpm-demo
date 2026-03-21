@@ -313,7 +313,11 @@ export function OrderConfirmScreen({
 				<PrimaryCTA
 					label={checkoutCtaLabel}
 					disabled={lineItems.length === 0 || isPlacingOrder || isOrderComplete}
-					onClick={() => onPlaceOrder(deliveryPartner.name)}
+					onClick={() =>
+						onPlaceOrder(deliveryPartner.name, {
+							cartTotal,
+						})
+					}
 				/>
 				<button
 					type="button"
