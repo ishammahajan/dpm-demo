@@ -276,9 +276,9 @@ export function PriceCompareScreen({
             <p className="screen-note">
               {`Compare brand options for ${planLabel} and pick what fits your budget.`}
             </p>
-            <div className="price-ingredient-swap-meta">
-              <span className="price-swap-applied-pill">{deliveryPartner.name}</span>
-              <span className="price-swap-saved-pill">{`Delivery ${estimatedDelivery}`}</span>
+            <div className="delivery-partner-meta">
+              <span className="delivery-partner-badge">{deliveryPartner.name}</span>
+              <span className="delivery-estimate-badge">{`Delivery ${estimatedDelivery}`}</span>
             </div>
           </div>
         </div>
@@ -364,7 +364,6 @@ export function PriceCompareScreen({
                     {hasMultipleBrands ? (
                       <div
                         className="brand-option-grid"
-                        style={{ display: "grid", gap: "8px" }}
                         role="group"
                         aria-label={`${ingredientName} brands`}
                       >
@@ -386,58 +385,20 @@ export function PriceCompareScreen({
                     ) : (
                       <div
                         className="brand-option-single"
-                        style={{
-                          width: "100%",
-                          borderRadius: "12px",
-                          border: "1px solid #2db544",
-                          background: "#ebf8ee",
-                          color: "#334155",
-                          display: "flex",
-                          alignItems: "center",
-                          justifyContent: "space-between",
-                          gap: "10px",
-                          textAlign: "left",
-                          padding: "9px 10px",
-                        }}
                         aria-label={`${ingredientName} available brand`}
                       >
-                        <span style={{ display: "grid", gap: "4px" }}>
-                          <span
-                            style={{
-                              fontSize: "12px",
-                              fontWeight: 700,
-                              color: "#111827",
-                            }}
-                          >
-                            {singleBrand?.name ?? "Brand"}
-                          </span>
+                        <span className="brand-option-single-copy">
+                          <span className="brand-option-name">{singleBrand?.name ?? "Brand"}</span>
                           {singleBrand?.qty ? (
                             <span className="brand-option-qty">{singleBrand.qty}</span>
                           ) : null}
-                          <span style={{ display: "flex", flexWrap: "wrap", gap: "5px" }}>
-                            <span
-                              style={{
-                                borderRadius: "var(--pill-radius)",
-                                border: "1px solid #2db544",
-                                fontSize: "10px",
-                                fontWeight: 700,
-                                color: "#166534",
-                                background: "#ebf8ee",
-                                padding: "2px 7px",
-                              }}
-                            >
+                          <span className="brand-option-badges">
+                            <span className="brand-option-badge brand-option-single-pill">
                               Only Option
                             </span>
                           </span>
                         </span>
-                        <span
-                          style={{
-                            marginLeft: "auto",
-                            fontFamily: "var(--font-heading)",
-                            fontSize: "14px",
-                            color: "#0f172a",
-                          }}
-                        >
+                        <span className="brand-option-value">
                           {`${budgetCurrency}${safeSelectedPrice.toLocaleString("en-IN")}`}
                         </span>
                       </div>

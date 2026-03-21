@@ -1225,6 +1225,35 @@ body {
   color: #475569;
 }
 
+.delivery-partner-meta {
+  margin-top: 8px;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.delivery-partner-badge,
+.delivery-estimate-badge {
+  display: inline-flex;
+  align-items: center;
+  border-radius: var(--pill-radius);
+  font-size: 10px;
+  font-weight: 700;
+  padding: 3px 8px;
+}
+
+.delivery-partner-badge {
+  border: 1px solid #86efac;
+  color: #14532d;
+  background: #dcfce7;
+}
+
+.delivery-estimate-badge {
+  border: 1px solid #bfdbfe;
+  color: #1e3a8a;
+  background: #eff6ff;
+}
+
 .price-ingredient-swap-meta {
   margin-top: 7px;
   display: flex;
@@ -1266,12 +1295,12 @@ body {
   padding: 6px 9px;
 }
 
-.platform-price-grid {
+.brand-option-grid {
   display: grid;
   gap: 8px;
 }
 
-.platform-price-chip {
+.brand-option-chip {
   width: 100%;
   border-radius: 12px;
   border: 1px solid #d1d5db;
@@ -1291,54 +1320,59 @@ body {
     transform var(--motion-duration-fast) var(--motion-ease-standard);
 }
 
-.platform-price-chip:hover {
+.brand-option-chip:hover {
   border-color: #9ca3af;
   transform: translateY(-1px);
 }
 
-.platform-price-chip:active:not(:disabled) {
+.brand-option-chip:active:not(:disabled) {
   transform: translateY(0) scale(0.985);
 }
 
-.platform-price-chip:focus-visible {
+.brand-option-chip:focus-visible {
   outline: 2px solid #2db544;
   outline-offset: 2px;
 }
 
-.platform-price-chip.is-cheapest {
+.brand-option-chip.is-cheapest {
   border-color: #bbf7d0;
   background: #f0fdf4;
 }
 
-.platform-price-chip.is-selected {
+.brand-option-chip.is-selected {
   border-color: #2db544;
   background: #ebf8ee;
   box-shadow: 0 5px 12px rgba(45, 181, 68, 0.16);
 }
 
-.platform-price-chip.is-disabled {
+.brand-option-chip.is-disabled {
   opacity: 0.65;
   cursor: not-allowed;
 }
 
-.platform-price-copy {
+.brand-option-copy {
   display: grid;
   gap: 4px;
 }
 
-.platform-price-name {
+.brand-option-name {
   font-size: 12px;
   font-weight: 700;
   color: #111827;
 }
 
-.platform-price-badges {
+.brand-option-qty {
+  font-size: 11px;
+  color: #475569;
+}
+
+.brand-option-badges {
   display: flex;
   flex-wrap: wrap;
   gap: 5px;
 }
 
-.platform-price-badge {
+.brand-option-badge {
   border-radius: var(--pill-radius);
   border: 1px solid #d1d5db;
   font-size: 10px;
@@ -1348,28 +1382,53 @@ body {
   padding: 2px 7px;
 }
 
-.platform-price-badge.is-cheapest {
+.brand-best-price-pill {
   border-color: #86efac;
   color: #166534;
   background: #dcfce7;
 }
 
-.platform-price-chip.is-cheapest:not(.is-selected) .platform-price-badge.is-cheapest {
+.brand-option-chip.is-cheapest:not(.is-selected) .brand-best-price-pill {
   animation: cheapest-pulse var(--motion-duration-emphasis) var(--motion-ease-emphasis) 1200ms infinite;
   will-change: transform, opacity;
 }
 
-.platform-price-badge.is-selected {
+.brand-option-badge.is-selected {
   border-color: #2db544;
   color: #166534;
   background: #ebf8ee;
 }
 
-.platform-price-value {
+.brand-option-value {
   margin-left: auto;
   font-family: var(--font-heading);
   font-size: 14px;
   color: #0f172a;
+}
+
+.brand-option-single {
+  width: 100%;
+  border-radius: 12px;
+  border: 1px solid #2db544;
+  background: #ebf8ee;
+  color: #334155;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  text-align: left;
+  padding: 9px 10px;
+}
+
+.brand-option-single-copy {
+  display: grid;
+  gap: 4px;
+}
+
+.brand-option-single-pill {
+  border-color: #2db544;
+  color: #166534;
+  background: #ebf8ee;
 }
 
 .price-compare-footer {
@@ -2646,7 +2705,7 @@ body {
   .demo-stop-button,
   .pantry-toggle-option,
   .swap-action-button,
-  .platform-price-chip,
+  .brand-option-chip,
   .demo-secondary-cta,
   .primary-cta,
   .home-meal-cta-button,
@@ -2655,7 +2714,7 @@ body {
     transition-duration: 0ms;
   }
 
-  .platform-price-chip.is-cheapest:not(.is-selected) .platform-price-badge.is-cheapest {
+  .brand-option-chip.is-cheapest:not(.is-selected) .brand-best-price-pill {
     animation: none;
   }
 }
